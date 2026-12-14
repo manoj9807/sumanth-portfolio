@@ -47,6 +47,21 @@ function meshBoundTo(meshes: SkinnedMesh[], bone: Bone): SkinnedMesh {
   return found;
 }
 
+/** Scales to FIGURE_HEIGHT, turns the hips square to +Z, centres the pelvis on x/z and stands the feet on y = 0. */
+function normalise(model: Group, bones: Record<BoneKey, Bone>): void {
+  model.updateMatrixWorld(true);
+  const size = new Box3().setFromObject(model).getSize(new Vector3());
+  model.scale.multiplyScalar(FIGURE_HEIGHT / size.y);
+  model.updateMatrixWorld(true);
+  const hips = bones.lThigh.getWorldPosition(new Vector3()).sub(bones.rThigh.getWorldPosition(new Vector3()));
+  model.rotation.y = Math.atan2(hips.z, hips.x);
+  model.updateMatrixWorld(true);
+  const pelvis = bones.pelvis.getWorldPosition(new Vector3());
+  const minY = new Box3().setFromObject(model).min.y;
+  model.position.set(-pelvis.x, -minY, -pelvis.z);
+  model.updateMatrixWorld(true);
+}
+
 export async function loadSamurai(url: string, onProgress: (fraction: number) => void): Promise<Samurai> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -78,25 +93,17 @@ export async function loadSamurai(url: string, onProgress: (fraction: number) =>
     }
   }
 
-  const root = new Group();
-  root.name = 'samurai';
-  root.add(model);
-  model.updateMatrixWorld(true);
-  const box = new Box3().setFromObject(model);
-  const size = box.getSize(new Vector3());
-  const scale = FIGURE_HEIGHT / size.y;
-  model.scale.multiplyScalar(scale);
-  model.updateMatrixWorld(true);
-  const scaled = new Box3().setFromObject(model);
-  const center = scaled.getCenter(new Vector3());
-  model.position.set(-center.x, -scaled.min.y, -center.z);
-
   const bones = Object.fromEntries(
     Object.entries(BONE_NAMES).map(([k, name]) => [k, findBone(model, name)]),
   ) as Record<BoneKey, Bone>;
   const props = Object.fromEntries(
     Object.entries(PROP_BONES).map(([k, name]) => [k, findBone(model, name)]),
   ) as Record<PropBoneKey, Bone>;
+
+  const root = new Group();
+  root.name = 'samurai';
+  root.add(model);
+  normalise(model, bones);
 
   const idle = gltf.animations.find((a) => a.name === 'Take 001');
   if (!idle) throw new Error('samurai model is missing its idle clip "Take 001"');

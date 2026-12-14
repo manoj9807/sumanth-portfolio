@@ -1,6 +1,6 @@
 // Screenshots for tuning poses and camera: node scripts/shoot.mjs <outDir> name=/path?query ... [--size=1280x720] [--wait=600] [--base=http://localhost:5173]
-// Each page waits for window.__site.ready, then for the extra delay.
-import { mkdirSync } from 'node:fs';
+// Each page waits for window.__site.ready, then for the extra delay. --sheet=<name> also writes one labelled contact sheet of every shot.
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
@@ -26,6 +26,20 @@ for (const s of shots) {
   await page.waitForTimeout(wait);
   const file = join(outDir, `${s.name}.png`);
   await page.screenshot({ path: file });
+  console.log(file);
+}
+const sheet = opt('sheet', '');
+if (sheet) {
+  const cols = Number(opt('cols', '2'));
+  const cells = shots
+    .map((s) => `<figure><img src="data:image/png;base64,${readFileSync(join(outDir, `${s.name}.png`)).toString('base64')}"><figcaption>${s.name}</figcaption></figure>`)
+    .join('');
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;background:#333}
+    figure{margin:0;position:relative}img{width:100%;display:block}
+    figcaption{position:absolute;top:4px;left:6px;font:600 14px sans-serif;color:#fff;background:#000a;padding:2px 6px}</style>${cells}`);
+  const file = join(outDir, `${sheet}.png`);
+  await page.screenshot({ path: file, fullPage: true });
   console.log(file);
 }
 await browser.close();
