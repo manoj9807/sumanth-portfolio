@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from '@playwright/test';
 import { readDebugParams } from '../src/debug';
 
 test('parses progress, freeze and pose', () => {

@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { expect, test } from 'vitest';
+import { expect, test } from '@playwright/test';
 import { BONE_NAMES, PROP_BONES } from '../src/rig/bones';
 
 const GLB = 'public/models/samurai.glb';

@@ -1,5 +1,5 @@
 import { AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack } from 'three';
-import { expect, test } from 'vitest';
+import { expect, test } from '@playwright/test';
 import { filterSecondaryTracks } from '../src/scene/secondary';
 
 test('keeps only hair, cloth and rope tracks', () => {
