@@ -1,0 +1,24 @@
+:root {
+  --paper: #f4f1ea;
+  --ink: #141414;
+  --red: #d7263d;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.no-webgl #scene {
+  display: none;
+}
