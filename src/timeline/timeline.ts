@@ -1,5 +1,5 @@
 import type { PoseId } from '../rig/poses';
-import { BEATS, type BeatId, type CameraState, type PanelId, type Vec3 } from './beats';
+import { BEATS, NARROW_FOV_BONUS, type Beat, type BeatId, type CameraState, type PanelId, type Vec3 } from './beats';
 
 /** Where the film opens: tight on the eyes. */
 export const EYES_CAMERA: CameraState = { position: [0, 1.64, 0.55], target: [0, 1.64, 0], fov: 30 };
@@ -24,10 +24,16 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   const t = clamp01((x - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);
 };
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+// Exact at both ends, so a held shot equals its beat camera.
+const lerp = (a: number, b: number, t: number) => a * (1 - t) + b * t;
 const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
-export function sampleTimeline(progress: number): TimelineSample {
+/** The narrow-screen version of a shot: wider, and aimed at his own axis (no side panel to leave room for). */
+const widened = (c: CameraState): CameraState => ({ position: c.position, target: [0, c.target[1], 0], fov: c.fov + NARROW_FOV_BONUS });
+const shotOf = (b: Beat, narrow: boolean): CameraState => (narrow ? (b.narrowCamera ?? widened(b.camera)) : b.camera);
+
+/** `narrow`: a portrait screen, which gets wider shots (and the grove its own framing). */
+export function sampleTimeline(progress: number, narrow = false): TimelineSample {
   const p = clamp01(progress);
   let i = BEATS.findIndex((b) => p < b.end);
   if (i < 0) i = BEATS.length - 1;
@@ -50,12 +56,13 @@ export function sampleTimeline(progress: number): TimelineSample {
     poseT = smoothstep(0, 1, move * steps - seg);
   }
 
-  const from = i > 0 ? BEATS[i - 1].camera : EYES_CAMERA;
+  const from = i > 0 ? shotOf(BEATS[i - 1], narrow) : narrow ? widened(EYES_CAMERA) : EYES_CAMERA;
+  const to = shotOf(beat, narrow);
   const k = smoothstep(0, 1, move);
   const camera: CameraState = {
-    position: lerp3(from.position, beat.camera.position, k),
-    target: lerp3(from.target, beat.camera.target, k),
-    fov: lerp(from.fov, beat.camera.fov, k),
+    position: lerp3(from.position, to.position, k),
+    target: lerp3(from.target, to.target, k),
+    fov: lerp(from.fov, to.fov, k),
   };
 
   const panels: Record<PanelId, number> = { name: 0, about: 0, skills: 0, outro: 0 };

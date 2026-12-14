@@ -56,3 +56,17 @@ test('bamboo is interactive only in its beat', () => {
   expect(at('cut', 0.5).bambooActive).toBe(false);
   expect(at('bow', 0.5).bambooActive).toBe(false);
 });
+
+test('narrow screens widen every shot by 8°, and the grove gets its own framing', () => {
+  const draw = BEATS.find((x) => x.id === 'draw')!;
+  const p = draw.start + 0.8 * (draw.end - draw.start);
+  expect(sampleTimeline(p, true).camera.fov).toBe(sampleTimeline(p).camera.fov + 8);
+  // Desktop shots aim beside him to leave room for a side panel; phones have bottom sheets, so aim at him.
+  const aim = sampleTimeline(p, true).camera.target;
+  expect([aim[0], aim[2]]).toEqual([0, 0]);
+  expect(aim[1]).toBe(sampleTimeline(p).camera.target[1]);
+  expect(sampleTimeline(0, true).camera.fov).toBe(EYES_CAMERA.fov + 8);
+  const grove = BEATS.find((x) => x.id === 'bamboo')!;
+  expect(grove.narrowCamera).toBeDefined();
+  expect(sampleTimeline(grove.start + 0.8 * (grove.end - grove.start), true).camera).toEqual(grove.narrowCamera);
+});

@@ -1,7 +1,22 @@
+/*
+ * Ink on paper. Mincho for anything that names (the name, headings, the kanji on the bamboo tags and card
+ * seals), Zen Kaku Gothic for reading. Red means the cut: the eyes, the slash, the seals, the focus ring.
+ */
 :root {
   --paper: #f4f1ea;
+  --washi: #fbf9f3;
   --ink: #141414;
+  --sumi: #6b675f;
   --red: #d7263d;
+  --rule: rgb(20 20 20 / 0.14);
+  --display: 'Shippori Mincho B1', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  --body: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  /* Perfect-fourth scale. */
+  --step-1: 0.75rem;
+  --step1: 1.333rem;
+  --step2: 1.777rem;
+  --step3: 2.369rem;
+  --step4: 3.157rem;
 }
 
 html,
@@ -9,6 +24,29 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
+}
+
+body {
+  font-family: var(--body);
+  font-weight: 500;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+a:hover {
+  text-decoration-color: var(--red);
+}
+
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
 }
 
 #scene {
@@ -38,10 +76,8 @@ body {
   --v: 0;
   position: absolute;
   top: 50%;
-  max-width: min(30rem, 40vw);
+  max-width: min(27rem, 36vw);
   transform: translateY(-50%);
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
   /* Directional wipe: revealed left to right as --v goes 0 → 1. */
   clip-path: inset(0 calc((1 - var(--v)) * 100%) 0 0);
   opacity: min(1, calc(var(--v) * 2));
@@ -51,36 +87,68 @@ body {
   pointer-events: auto;
 }
 
+.panel p {
+  margin: 0 0 0.8em;
+}
+
 .panel h1 {
-  margin: 0.1em 0;
-  font-size: clamp(2.5rem, 6vw, 5rem);
-  line-height: 1;
+  margin: 0 0 0.3em;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(var(--step4), 6.5vw, 6.5rem);
+  white-space: nowrap;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+
+.panel .role {
+  margin-bottom: 1.1rem;
+  text-wrap: balance;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: var(--step1);
+  line-height: 1.3;
+}
+
+.panel .lede {
+  max-width: 24em;
+  text-wrap: pretty;
+  color: var(--sumi);
 }
 
 .panel h2 {
-  margin: 0 0 0.5em;
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  margin: 0 0 0.6em;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: var(--step3);
+  line-height: 1.1;
 }
 
-.panel .kicker {
+[data-panel='about'] p:last-child {
+  color: var(--sumi);
+}
+
+.panel dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.55rem 1.25rem;
   margin: 0;
-  color: var(--red);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
 
-.panel a {
-  color: inherit;
+.panel dt {
+  font-family: var(--display);
+  font-weight: 600;
 }
 
-.panel .credit {
-  font-size: 0.75rem;
-  opacity: 0.7;
+.panel dd {
+  margin: 0;
 }
 
 .links {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -90,24 +158,40 @@ body {
   left: 7vw;
 }
 
+[data-panel='name'] {
+  max-width: min(36rem, 44vw);
+}
+
 [data-panel='about'] {
   right: 7vw;
 }
 
 [data-panel='outro'] {
   top: auto;
-  bottom: 6vh;
+  bottom: 5vh;
   left: 50%;
-  max-width: min(44rem, 88vw);
+  max-width: min(40rem, 88vw);
   transform: translateX(-50%);
   text-align: center;
+}
+
+[data-panel='outro'] h2 {
+  margin-bottom: 0.3em;
+  font-size: var(--step2);
 }
 
 [data-panel='outro'] .links {
   justify-content: center;
 }
 
-/* Bamboo labels: one button above each stalk, placed every frame. */
+.panel .credit {
+  margin-top: 1.25rem;
+  color: var(--sumi);
+  font-size: var(--step-1);
+  line-height: 1.5;
+}
+
+/* Bamboo tags (tanzaku): a paper strip on a string, hung from the top of each stalk every frame. */
 #bamboo-labels {
   position: fixed;
   inset: 0;
@@ -122,39 +206,89 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--ink);
-  background: rgb(244 241 234 / 0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 18px 0 0;
+  border: 0;
+  background: none;
   color: var(--ink);
   font: inherit;
-  line-height: 1.15;
   cursor: pointer;
   pointer-events: auto;
 }
 
-.bamboo-label:hover,
-.bamboo-label:focus-visible {
+/* The string. */
+.bamboo-label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 18px;
   background: var(--ink);
-  color: var(--paper);
-  outline: 2px solid var(--red);
-  outline-offset: 2px;
 }
 
-.bamboo-label .jp {
-  font-size: 1.25rem;
+.bamboo-label .strip {
+  display: block;
+  box-sizing: border-box;
+  width: 46px;
+  padding: 0.75rem 0 0.9rem;
+  border: 1px solid rgb(20 20 20 / 0.5);
+  background: var(--washi);
+  box-shadow: 0 6px 14px -8px rgb(20 20 20 / 0.35);
+  writing-mode: vertical-rl;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.4rem;
+  line-height: 44px;
+  letter-spacing: 0.2em;
+  transform-origin: top center;
+}
+
+.bamboo-label:nth-child(1) .strip {
+  rotate: -2deg;
+}
+
+.bamboo-label:nth-child(3) .strip {
+  rotate: 1.5deg;
 }
 
 .bamboo-label .en {
-  font-size: 0.65rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  padding: 0.05rem 0.35rem;
+  background: rgb(244 241 234 / 0.85);
+  font-size: 0.8125rem;
+  line-height: 1.3;
 }
 
-/* Cards: what a cut stalk reveals. One at a time, wiped in like the panels. */
+/* Once its stalk is cut, the tag carries the cut. */
+.bamboo-label[data-cut] .strip {
+  background-image: linear-gradient(
+    -62deg,
+    transparent calc(50% - 1px),
+    var(--red) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+.bamboo-label:hover .strip,
+.bamboo-label:focus-visible .strip {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--washi);
+}
+
+.bamboo-label:focus-visible {
+  outline: none;
+}
+
+.bamboo-label:focus-visible .strip {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Cards: what a cut stalk reveals, unrolled like a hanging scroll. One at a time. */
 #cards {
   position: fixed;
   inset: 0;
@@ -164,59 +298,122 @@ body {
 .card {
   position: absolute;
   top: 50%;
-  left: clamp(1rem, 6vw, 5rem);
-  width: min(26rem, 88vw);
-  max-height: 80vh;
+  left: clamp(1rem, 5vw, 4.5rem);
+  width: min(28rem, 88vw);
+  max-height: 78vh;
   overflow: auto;
   box-sizing: border-box;
-  padding: 1.5rem 1.75rem;
-  border: 1px solid rgb(20 20 20 / 0.14);
-  border-left: 3px solid var(--red);
-  background: var(--paper);
-  box-shadow: 0 0.75rem 2.5rem rgb(20 20 20 / 0.22);
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  padding: 1.9rem 2rem 1.6rem;
+  border-top: 6px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  background: var(--washi);
+  box-shadow: 0 22px 44px -24px rgb(20 20 20 / 0.5);
   transform: translateY(-50%);
-  clip-path: inset(0 100% 0 0);
+  clip-path: inset(0 0 100% 0);
   opacity: 0;
   visibility: hidden;
-  transition: clip-path 350ms ease-out, opacity 250ms, visibility 0s 350ms;
+  transition: clip-path 420ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 200ms, visibility 0s 420ms;
 }
 
 .card[aria-hidden='false'] {
-  clip-path: inset(0 0 0 0);
+  clip-path: inset(0);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: clip-path 350ms ease-out, opacity 250ms, visibility 0s;
+  transition: clip-path 420ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 200ms, visibility 0s;
 }
 
 .card h2 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin: 0 2.5rem 1.25rem 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: var(--step3);
+  line-height: 1.1;
 }
 
-.card h2:focus {
+.card h2:focus:not(:focus-visible) {
   outline: none;
 }
 
-.card h3 {
-  margin: 1rem 0 0.1rem;
-  font-size: 1.05rem;
+/* The seal: the same kanji as the stalk's tag. */
+.card .seal {
+  flex: none;
+  padding: 0.35rem 0.1rem;
+  border-radius: 2px;
+  background: var(--red);
+  color: var(--washi);
+  writing-mode: vertical-rl;
+  font-size: 0.95rem;
+  line-height: 1.3rem;
+  letter-spacing: 0.1em;
 }
 
 .card p {
-  margin: 0.2rem 0;
+  margin: 0 0 0.5rem;
+}
+
+.card .sub {
+  margin: 1.4rem 0 0.4rem;
+  color: var(--sumi);
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.card h3:not(.sub),
+.card h4 {
+  margin: 0 0 0.15rem;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.3;
 }
 
 .card .meta {
-  color: var(--red);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+  color: var(--sumi);
+  font-size: 0.9375rem;
 }
 
-.card a {
-  color: inherit;
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  padding: 0.75rem 0;
+}
+
+.entry:first-child {
+  padding-top: 0;
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--rule);
+}
+
+.entries.dated .entry {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0 1rem;
+}
+
+.card .when {
+  color: var(--sumi);
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.card .email {
+  margin-bottom: 1rem;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: var(--step2);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .card-close {
@@ -227,9 +424,74 @@ body {
   height: 44px;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--sumi);
   font-size: 1.6rem;
+  line-height: 1;
   cursor: pointer;
+}
+
+.card-close:hover {
+  color: var(--ink);
+}
+
+/* Phones: panels and cards become bottom sheets; the picture is lifted above them (main.ts). */
+@media (max-width: 720px) {
+  .panel,
+  .panel[data-panel] {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    max-width: none;
+    max-height: 48vh;
+    overflow: auto;
+    padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--rule);
+    background: var(--washi);
+    transform: none;
+    text-align: left;
+  }
+
+  [data-panel='outro'] .links {
+    justify-content: flex-start;
+  }
+
+  .panel h1 {
+    font-size: clamp(2.75rem, 14vw, 4rem);
+  }
+
+  .panel h2 {
+    font-size: var(--step2);
+  }
+
+  .card {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 64vh;
+    padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    box-shadow: 0 -16px 36px -22px rgb(20 20 20 / 0.5);
+    transform: none;
+  }
+
+  .card h2 {
+    font-size: var(--step2);
+  }
+
+  .bamboo-label .strip {
+    font-size: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card[aria-hidden='false'] {
+    transition: none;
+  }
 }
 
 /* Without WebGL the page is a plain document. */
@@ -237,35 +499,28 @@ body {
   display: none;
 }
 
-.no-webgl #panels {
-  position: static;
-  pointer-events: auto;
-}
-
+.no-webgl #panels,
 .no-webgl #cards {
   position: static;
   pointer-events: auto;
 }
 
+.no-webgl .panel,
+.no-webgl .panel[data-panel],
 .no-webgl .card {
   position: static;
   width: auto;
   max-width: 40rem;
   max-height: none;
   margin: 4rem auto;
-  transform: none;
-  clip-path: none;
-  box-shadow: none;
-}
-
-.no-webgl .panel {
-  position: static;
-  max-width: 40rem;
-  margin: 4rem auto;
   padding: 0 1.5rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
   transform: none;
   clip-path: none;
   opacity: 1;
+  visibility: visible;
   text-align: left;
 }
 

@@ -1,3 +1,5 @@
+import { Vector3 } from 'three';
+
 /** Body bones we pose, keyed by friendly name → node name in the samurai model (3ds Max CAT rig). */
 export const BONE_NAMES = {
   pelvis: 'CATRigHub001_01',
@@ -32,3 +34,13 @@ export const PROP_BONES = {
 } as const;
 
 export type PropBoneKey = keyof typeof PROP_BONES;
+
+/**
+ * The head bone's own axes, measured in the bind pose (where the figure faces +Z): the face looks along
+ * local +Y, local +X is up, local +Z is his left.
+ */
+export const HEAD_AXES = {
+  forward: new Vector3(0, 1, 0),
+  up: new Vector3(1, 0, 0),
+  left: new Vector3(0, 0, 1),
+} as const;

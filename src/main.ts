@@ -1,3 +1,4 @@
+import './fonts.css';
 import './styles.css';
 import { Box3, Vector3 } from 'three';
 import { readDebugParams } from './debug';
@@ -48,9 +49,13 @@ function scrollTarget(): number {
   return room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
 }
 
-/** Eyes on the blindfold, in character space (z is snapped onto the blindfold by raycast). */
-const EYE_CENTER = new Vector3(0, 1.655, 0.06);
+/** Eye line above the head bone (head-local up), and eye-to-patch spacing; snapped onto the blindfold. */
+const EYE_HEIGHT = 0.027;
 const EYE_SPACING = 0.065;
+/** Below this width/height ratio the screen counts as narrow (portrait). */
+const NARROW_ASPECT = 0.9;
+/** Share of the screen height the picture is lifted by on narrow screens. */
+const NARROW_LIFT = 0.16;
 
 const introEl = document.querySelector<HTMLElement>('#intro');
 if (!introEl) throw new Error('missing #intro');
@@ -72,8 +77,18 @@ async function start(intro: Intro | null): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>('#scene');
   if (!canvas) throw new Error('missing #scene canvas');
   const stage = createStage(canvas);
-  stage.resize(window.innerWidth, window.innerHeight);
-  window.addEventListener('resize', () => stage.resize(window.innerWidth, window.innerHeight));
+  // Portrait screens get wider shots, lifted so the figure clears the bottom-sheet panels.
+  let narrow = false;
+  const layout = () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    stage.resize(w, h);
+    narrow = w / h < NARROW_ASPECT;
+    if (narrow) stage.camera.setViewOffset(w, h, 0, h * NARROW_LIFT, w, h);
+    else stage.camera.clearViewOffset();
+  };
+  layout();
+  window.addEventListener('resize', layout);
   hook.stats = () => ({ calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles });
 
   const samurai = await loadSamurai(MODEL_URL, (f) => intro?.setProgress(f));
@@ -83,15 +98,23 @@ async function start(intro: Intro | null): Promise<void> {
     const hips = samurai.root
       .worldToLocal(samurai.bones.lThigh.getWorldPosition(new Vector3()))
       .sub(samurai.root.worldToLocal(samurai.bones.rThigh.getWorldPosition(new Vector3())));
-    return { pelvis: pelvis.toArray(), hips: hips.toArray(), minY: new Box3().setFromObject(samurai.root).min.y };
+    const local = (v: Vector3) => samurai.root.worldToLocal(v).toArray();
+    return {
+      pelvis: pelvis.toArray(),
+      hips: hips.toArray(),
+      minY: new Box3().setFromObject(samurai.root).min.y,
+      head: local(samurai.bones.head.getWorldPosition(new Vector3())),
+      eye: local(eyes.eyeWorld(new Vector3())),
+      patch: local(eyes.patchWorld(new Vector3())),
+    };
   };
   const rig = createPoseRig(samurai, BASE_POSE_TIME);
   hook.poseReport = () => rig.report();
   if (import.meta.env.DEV) Object.assign(window, { __dev: { samurai, rig } });
   const surface = samurai.meshes.filter((m) => m !== samurai.swordMesh && m !== samurai.scabbardMesh);
-  const eyes = createEyes(samurai.bones.head, EYE_CENTER, EYE_SPACING, samurai.root, surface);
+  const eyes = createEyes(samurai.bones.head, { height: EYE_HEIGHT, spacing: EYE_SPACING, surface });
   const ink = createInkUniforms();
-  applyInkReveal(samurai.materials, ink);
+  applyInkReveal([...samurai.materials, ...eyes.materials], ink);
   const secondary = samurai.mixer.clipAction(filterSecondaryTracks(samurai.idle));
   if (!params.freeze) secondary.play();
   // ?pose= (with optional ?tweak=) pins one pose for authoring; otherwise the scroll timeline drives it.
@@ -145,7 +168,7 @@ async function start(intro: Intro | null): Promise<void> {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     samurai.mixer.update(dt);
-    const t = sampleTimeline(scroller.update(dt));
+    const t = sampleTimeline(scroller.update(dt), narrow);
     const scrollPose = staticPose ?? blendPoses(POSES[t.poseFrom], POSES[t.poseTo], t.poseT);
     const s = slash.sample(now / 1000);
     lungeOffset(s, samurai.root.position);
@@ -157,7 +180,10 @@ async function start(intro: Intro | null): Promise<void> {
       b.setRise(rise);
       b.update(dt);
       if (t.bambooActive) {
-        labelAt.set(b.group.position.x, b.group.position.y + GROVE.height, b.group.position.z).project(stage.camera);
+        // A cut stalk's tag hangs from the stump.
+        const top = b.state === 'cut' ? GROVE.cutHeight : GROVE.height;
+        labels.mark(i, b.state === 'cut');
+        labelAt.set(b.group.position.x, b.group.position.y + top, b.group.position.z).project(stage.camera);
         labels.place(i, ((labelAt.x + 1) / 2) * window.innerWidth, ((1 - labelAt.y) / 2) * window.innerHeight);
       }
     });

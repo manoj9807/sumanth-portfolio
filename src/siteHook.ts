@@ -5,9 +5,9 @@ export interface SiteHook {
   settled(): boolean;
   stats(): { calls: number; triangles: number };
   /** Figure placement in character space: pelvis position, right→left hip vector, lowest point. */
-  probe?(): { pelvis: number[]; hips: number[]; minY: number };
+  probe?(): { pelvis: number[]; hips: number[]; minY: number; head: number[]; eye: number[]; patch: number[] };
   /** Acceptance measures of the pose last applied (metres). */
-  poseReport?(): { rightHandError: number; swordError: number; bladeClearance: number; edge: number[] };
+  poseReport?(): { rightHandError: number; swordError: number; bladeClearance: number; edge: number[]; faceYaw: number };
 }
 
 declare global {

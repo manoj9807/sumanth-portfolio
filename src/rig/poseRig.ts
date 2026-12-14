@@ -1,6 +1,6 @@
 import { AnimationMixer, Bone, Line3, Matrix4, Quaternion, SkinnedMesh, Vector3 } from 'three';
 import type { Samurai } from '../scene/samurai';
-import { BONE_NAMES, type BoneKey } from './bones';
+import { BONE_NAMES, HEAD_AXES, type BoneKey } from './bones';
 import { solveTwoBoneIK } from './ik';
 import { rotateInCharacterSpace } from './poseMath';
 import type { Pose } from './poses';
@@ -17,6 +17,8 @@ export interface PoseReport {
   edge: [number, number, number];
   /** Largest turn of either hand away from its rest angle relative to the forearm, degrees. */
   wristBend: number;
+  /** Signed horizontal angle from where his face points to where his body faces, degrees. */
+  faceYaw: number;
 }
 
 export interface PoseRig {
@@ -58,6 +60,14 @@ const qH = new Quaternion();
 const sTmp = new Vector3();
 const pole = new Vector3();
 const qParent = new Quaternion();
+const UP = new Vector3(0, 1, 0);
+const vFace = new Vector3();
+const vAhead = new Vector3();
+const qBoneW = new Quaternion();
+const qParentW = new Quaternion();
+const qTurn = new Quaternion();
+/** Share of the head turn taken by each neck bone; the head takes whatever is left. */
+const NECK_SHARE = 0.3;
 const qRoot = new Quaternion();
 const vA = new Vector3();
 const vB = new Vector3();
@@ -146,6 +156,29 @@ export function createPoseRig(s: Samurai, basePoseTime: number): PoseRig {
     return Math.sqrt(best);
   }
 
+  /** Signed horizontal angle (radians) from the face's direction to the figure's forward. */
+  function faceYaw(): number {
+    vFace.copy(HEAD_AXES.forward).applyQuaternion(s.bones.head.getWorldQuaternion(qBoneW)).setY(0).normalize();
+    vAhead.set(0, 0, 1).applyQuaternion(s.root.getWorldQuaternion(qBoneW)).setY(0).normalize();
+    return Math.atan2(vFace.z * vAhead.x - vFace.x * vAhead.z, vFace.dot(vAhead));
+  }
+
+  /** Turns a bone about the world vertical, keeping its parent. */
+  function turnAboutUp(bone: Bone, angle: number) {
+    bone.parent!.getWorldQuaternion(qParentW);
+    qTurn.setFromAxisAngle(UP, angle).multiply(bone.getWorldQuaternion(qBoneW));
+    bone.quaternion.copy(qParentW.invert().multiply(qTurn));
+    bone.updateMatrixWorld(true);
+  }
+
+  /** Eyes on the opponent: the neck and head turn (pitch kept) so the face points where his body faces. */
+  function lookAhead() {
+    const a = faceYaw();
+    turnAboutUp(s.bones.neck1, a * NECK_SHARE);
+    turnAboutUp(s.bones.neck2, a * NECK_SHARE);
+    turnAboutUp(s.bones.head, faceYaw());
+  }
+
   return {
     props,
     report() {
@@ -160,7 +193,7 @@ export function createPoseRig(s: Samurai, basePoseTime: number): PoseRig {
       s.root.getWorldQuaternion(qRoot).invert();
       const edge = props.edgeDirection(new Vector3()).applyQuaternion(qRoot).toArray() as [number, number, number];
       const wristBend = (Math.max(lHand.quaternion.angleTo(lHandBase), rHand.quaternion.angleTo(rHandBase)) * 180) / Math.PI;
-      return { rightHandError, swordError, bladeClearance, edge, wristBend };
+      return { rightHandError, swordError, bladeClearance, edge, wristBend, faceYaw: faceYaw() / DEG };
     },
     apply(pose) {
       lastPose = pose;
@@ -177,6 +210,7 @@ export function createPoseRig(s: Samurai, basePoseTime: number): PoseRig {
         for (let i = 0; i < 3; i++) if (r[i] !== 0) rotateInCharacterSpace(s.bones[key], s.root, AXES[i], r[i] * DEG);
       }
       s.root.updateMatrixWorld(true);
+      lookAhead();
       placeSword(pose);
       props.scabbardWorld(pose.draw, pose.scabbardToHip, scab);
       gripRightHand(pose, scab);

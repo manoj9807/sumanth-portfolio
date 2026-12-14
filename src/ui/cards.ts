@@ -3,6 +3,12 @@ import type { Profile } from '../content';
 export type CardId = 'projects' | 'experience' | 'contact';
 /** Bamboo order, left to right. */
 export const CARD_ORDER: CardId[] = ['projects', 'experience', 'contact'];
+/** Each card's title, and the kanji on its bamboo tag and seal. */
+export const CARD_META: Record<CardId, { title: string; kanji: string }> = {
+  projects: { title: 'Projects', kanji: '作品' },
+  experience: { title: 'Background', kanji: '経歴' },
+  contact: { title: 'Contact', kanji: '連絡' },
+};
 
 export interface Cards {
   open(id: CardId): void;
@@ -20,28 +26,42 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[
   return e;
 }
 
+const link = (href: string, text: string) => el('a', href.startsWith('mailto:') ? { href } : { href, rel: 'noopener' }, text);
+
 function body(id: CardId, p: Profile): HTMLElement[] {
   switch (id) {
     case 'projects':
-      return p.projects.map((x) =>
-        el('article', {}, el('h3', {}, x.link ? el('a', { href: x.link, rel: 'noopener' }, x.title) : x.title),
-          el('p', { class: 'meta' }, `${x.role} · ${x.year}`), el('p', {}, x.blurb)));
+      return [
+        el('ul', { class: 'entries' }, ...p.projects.map((x) =>
+          el('li', { class: 'entry' }, el('h3', {}, x.link ? link(x.link, x.title) : x.title), el('p', {}, x.blurb)))),
+      ];
     case 'experience':
-      return p.experience.map((x) =>
-        el('article', {}, el('h3', {}, `${x.role}, ${x.company}`), el('p', { class: 'meta' }, x.years), el('p', {}, x.blurb)));
+      return [
+        ...(p.experience.length
+          ? [el('h3', { class: 'sub' }, 'Experience'),
+             el('ul', { class: 'entries dated' }, ...p.experience.map((x) =>
+               el('li', { class: 'entry' }, el('p', { class: 'when' }, x.years),
+                 el('div', {}, el('h4', {}, `${x.role}, ${x.company}`), el('p', {}, x.blurb)))))]
+          : []),
+        el('h3', { class: 'sub' }, 'Education'),
+        ...p.education.map((x) => el('div', { class: 'entry' }, el('h4', {}, x.degree), el('p', { class: 'meta' }, `${x.school}, ${x.place}`))),
+        el('h3', { class: 'sub' }, 'Currently learning'),
+        el('p', {}, p.learning.join(', ')),
+        el('h3', { class: 'sub' }, 'Goal'),
+        el('p', {}, p.goal),
+      ];
     case 'contact':
       return [
-        el('p', {}, el('a', { href: `mailto:${p.contact.email}` }, p.contact.email)),
-        el('ul', { class: 'links' }, ...p.contact.links.map((l) => el('li', {}, el('a', { href: l.href, rel: 'noopener' }, l.label)))),
+        el('p', { class: 'email' }, link(`mailto:${p.contact.email}`, p.contact.email)),
+        el('ul', { class: 'links' }, ...p.contact.links.map((l) => el('li', {}, link(l.href, l.label)))),
       ];
   }
 }
 
-const TITLES: Record<CardId, string> = { projects: 'Projects', experience: 'Experience', contact: 'Contact' };
-
 export function mountCards(root: HTMLElement, profile: Profile): Cards {
   const cards = CARD_ORDER.map((id) => {
-    const heading = el('h2', { id: `card-${id}-title`, tabindex: '-1' }, TITLES[id]);
+    const seal = el('span', { class: 'seal', lang: 'ja', 'aria-hidden': 'true' }, CARD_META[id].kanji);
+    const heading = el('h2', { id: `card-${id}-title`, tabindex: '-1' }, seal, CARD_META[id].title);
     const close = el('button', { type: 'button', class: 'card-close', 'aria-label': 'Close' }, '×');
     const node = el('section', { class: 'card', 'data-card': id, role: 'dialog', 'aria-labelledby': heading.id }, close, heading, ...body(id, profile));
     root.append(node);

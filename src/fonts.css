@@ -1,0 +1,47 @@
+/* Self-hosted fonts (OFL-1.1, via @fontsource). Latin text only needs the latin subsets. */
+@import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-ext-500.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-ext-700.css';
+@import '@fontsource/shippori-mincho-b1/latin-600.css';
+@import '@fontsource/shippori-mincho-b1/latin-800.css';
+@import '@fontsource/shippori-mincho-b1/latin-ext-600.css';
+@import '@fontsource/shippori-mincho-b1/latin-ext-800.css';
+
+/*
+ * The only Japanese on the page is the six kanji on the bamboo tags and card seals (作品 経歴 連絡).
+ * Fontsource splits the Japanese glyphs into ~120 chunks per weight; these four hold those six, and the
+ * unicode-range lists just the characters used, so nothing else is fetched or shipped.
+ */
+@font-face {
+  font-family: 'Shippori Mincho B1';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../node_modules/@fontsource/shippori-mincho-b1/files/shippori-mincho-b1-116-600-normal.woff2') format('woff2');
+  unicode-range: U+4F5C, U+54C1, U+9023; /* 作 品 連 */
+}
+@font-face {
+  font-family: 'Shippori Mincho B1';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../node_modules/@fontsource/shippori-mincho-b1/files/shippori-mincho-b1-111-600-normal.woff2') format('woff2');
+  unicode-range: U+7D4C; /* 経 */
+}
+@font-face {
+  font-family: 'Shippori Mincho B1';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../node_modules/@fontsource/shippori-mincho-b1/files/shippori-mincho-b1-110-600-normal.woff2') format('woff2');
+  unicode-range: U+6B74; /* 歴 */
+}
+@font-face {
+  font-family: 'Shippori Mincho B1';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../node_modules/@fontsource/shippori-mincho-b1/files/shippori-mincho-b1-106-600-normal.woff2') format('woff2');
+  unicode-range: U+7D61; /* 絡 */
+}

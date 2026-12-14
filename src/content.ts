@@ -1,43 +1,54 @@
-/** Everything the page says about the person. PLACEHOLDER copy: replace with the real profile. */
+/** Everything the page says about the person, from Sumanth's portfolio notes. */
 export interface Profile {
   name: string;
   title: string;
   tagline: string;
   about: string[];
   skills: { group: string; items: string[] }[];
-  projects: { title: string; role: string; year: string; blurb: string; link?: string }[];
+  projects: { title: string; blurb: string; link?: string }[];
+  /** Jobs, newest first. Empty until there is one; the Background card shows education and learning either way. */
   experience: { company: string; role: string; years: string; blurb: string }[];
+  education: { degree: string; school: string; place: string }[];
+  learning: string[];
+  goal: string;
   contact: { email: string; links: { label: string; href: string }[] };
 }
 
 export const profile: Profile = {
-  name: 'Your Name',
-  title: 'Game Developer',
-  tagline: 'Gameplay, feel and the systems underneath.',
+  name: 'Sumanth',
+  title: 'Environment Artist, Technical Artist and XR Developer',
+  tagline: 'Every environment tells a story. My goal is to build worlds players never want to leave.',
   about: [
-    'Placeholder: a sentence or two on what you build and why players remember it.',
-    'Placeholder: the engines, genres and kinds of teams you do your best work in.',
+    "I'm a B.Tech Information Technology student from Chennai, India, passionate about creating immersive worlds using Unreal Engine and Blender. I enjoy combining art and technology to build realistic environments, virtual experiences and interactive applications.",
+    'My goal is to become a professional Environment Artist and Technical Artist in the gaming industry while exploring AR/VR and procedural workflows.',
+    'Away from the editor: guitar, the gym, cinematic photography, manga and manhwa.',
   ],
   skills: [
-    { group: 'Engines', items: ['Unity', 'Unreal Engine', 'Godot'] },
-    { group: 'Languages', items: ['C#', 'C++', 'TypeScript'] },
-    { group: 'Craft', items: ['Gameplay systems', 'Combat feel', 'Tools', 'Shaders'] },
+    { group: '3D', items: ['Blender', 'Sculpting', 'Hard surface modeling', 'Environment design', 'UV unwrapping', 'Texturing', 'Lighting', 'Rendering'] },
+    { group: 'Game engine', items: ['Unreal Engine 5', 'Blueprints', 'Lumen', 'Nanite', 'Niagara', 'Landscape', 'PCG (learning)'] },
+    { group: 'Programming', items: ['Python', 'C++', 'Java', 'HTML', 'CSS'] },
+    { group: 'XR', items: ['Unity', 'AR Foundation', 'Vuforia'] },
+    { group: 'Tools', items: ['Substance Painter', 'Git and GitHub', 'Visual Studio Code', 'Photoshop', 'Quixel Megascans'] },
   ],
   projects: [
-    { title: 'Project One', role: 'Gameplay programmer', year: '2026', blurb: 'Placeholder: what it is and what you did.' },
-    { title: 'Project Two', role: 'Solo developer', year: '2025', blurb: 'Placeholder: what it is and what you did.' },
-    { title: 'Project Three', role: 'Tools engineer', year: '2024', blurb: 'Placeholder: what it is and what you did.' },
+    { title: 'Bharatyatra', blurb: 'AI-powered virtual heritage platform built with Unreal Engine, Blender and Convai AI.' },
+    { title: 'Virtual Thanjavur', blurb: 'Historical recreation focused on realism and storytelling.' },
+    { title: 'AR Heritage Experience', blurb: 'Interactive heritage exploration in augmented reality.' },
+    { title: 'Procedural Building Generator', blurb: 'Generates optimized 3D buildings from blueprints.' },
+    { title: 'VR Horror Game', blurb: 'Indian-house horror where the ghost’s behavior depends on the lighting.' },
   ],
-  experience: [
-    { company: 'Studio A', role: 'Gameplay Engineer', years: '2024 – now', blurb: 'Placeholder: the work and its impact.' },
-    { company: 'Studio B', role: 'Junior Programmer', years: '2022 – 2024', blurb: 'Placeholder: the work and its impact.' },
-  ],
+  experience: [],
+  education: [{ degree: 'B.Tech Information Technology', school: 'Jeppiaar Institute of Technology', place: 'Tamil Nadu, India' }],
+  learning: ['Advanced Unreal Engine', 'Substance Designer', 'Houdini', 'PCG Framework', 'Material creation', 'Technical art pipeline', 'AAA environment workflow'],
+  goal: 'To become a Senior Environment Artist / Technical Artist working on AAA games and immersive XR experiences, building cinematic, believable worlds that tell stories.',
+  // PLACEHOLDER: the portfolio notes leave the email and every profile link blank ("Add your link").
   contact: {
     email: 'you@example.com',
     links: [
+      { label: 'ArtStation', href: 'https://www.artstation.com/' },
       { label: 'GitHub', href: 'https://github.com/' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
-      { label: 'itch.io', href: 'https://itch.io/' },
+      { label: 'YouTube', href: 'https://www.youtube.com/' },
     ],
   },
 };

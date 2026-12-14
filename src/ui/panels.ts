@@ -29,8 +29,8 @@ function build(id: PanelId, profile: Profile): HTMLElement {
   switch (id) {
     case 'name':
       return el('section', { class: 'panel', 'aria-label': 'Introduction' },
-        el('p', { class: 'kicker' }, profile.title),
         el('h1', {}, profile.name),
+        el('p', { class: 'role' }, profile.title),
         el('p', { class: 'lede' }, profile.tagline));
     case 'about':
       return el('section', { class: 'panel', 'aria-label': 'About' },
@@ -38,7 +38,7 @@ function build(id: PanelId, profile: Profile): HTMLElement {
     case 'skills':
       return el('section', { class: 'panel', 'aria-label': 'Skills' },
         el('h2', {}, 'Skills'),
-        el('dl', {}, ...profile.skills.flatMap((g) => [el('dt', {}, g.group), el('dd', {}, g.items.join(' · '))])));
+        el('dl', {}, ...profile.skills.flatMap((g) => [el('dt', {}, g.group), el('dd', {}, g.items.join(', '))])));
     case 'outro':
       return el('section', { class: 'panel', 'aria-label': 'Contact' },
         el('h2', {}, 'Contact'),

@@ -22,6 +22,8 @@ for (const id of POSE_IDS) {
     expect(r.swordError).toBeLessThan(0.03);
     // The blade keeps at least 1 cm from every vertex of the skinned figure (so it never cuts through it).
     expect(r.bladeClearance).toBeGreaterThan(0.01);
+    // Eyes on the opponent: his face points where his body faces (the idle clip turns his head 40° away).
+    expect(Math.abs(r.faceYaw)).toBeLessThan(3);
     const edge = EDGE[id];
     if (edge) expect(r.edge[edge[0]] * edge[1]).toBeGreaterThan(0.7);
   });
