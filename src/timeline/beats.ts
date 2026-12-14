@@ -25,7 +25,7 @@ export const BEATS: Beat[] = [
   // The right hand must put the scabbard back in the belt before it can join the handle.
   { id: 'guard', start: 0.3, end: 0.46, poses: ['tuck', 'guard'], camera: { position: [-1.8, 1.4, 3.4], target: [0.8, 1.0, 0.25], fov: 35 }, panel: 'about' },
   { id: 'cut', start: 0.46, end: 0.62, poses: ['cutEnd'], camera: { position: [-0.3, 1.6, 3.9], target: [-0.75, 1.1, 0], fov: 35 }, panel: 'skills' },
-  { id: 'bamboo', start: 0.62, end: 0.86, poses: ['ready'], camera: { position: [0, 2.6, 5.2], target: [0, 0.8, 0.3], fov: 40 } },
+  { id: 'bamboo', start: 0.62, end: 0.86, poses: ['ready'], camera: { position: [1.55, 2.2, 5.8], target: [-1.05, 1.15, 1.2], fov: 40 } },
   // Back to one hand on the scabbard, scabbard onto the blade line, sheathe, bow.
   { id: 'bow', start: 0.86, end: 1, poses: ['tuck', 'presheathe', 'bow'], camera: { position: [0, 1.05, 5.6], target: [0, 0.38, 0], fov: 35 }, panel: 'outro' },
 ];

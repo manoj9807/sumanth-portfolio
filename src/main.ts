@@ -1,18 +1,24 @@
 import './styles.css';
 import { Box3, Vector3 } from 'three';
 import { readDebugParams } from './debug';
+import { createInteraction, GROVE, lungeOffset } from './interaction';
 import { createPoseRig } from './rig/poseRig';
+import { createSlashAction } from './rig/slashAction';
 import { profile } from './content';
 import { runIntro, type Intro } from './intro/intro';
 import { blendPoses, isPoseId, POSES, type Pose } from './rig/poses';
 import { installSiteHook } from './siteHook';
+import { createBamboo, groveRise } from './scene/bamboo';
 import { createEyes } from './scene/eyes';
 import { applyInkReveal, createInkUniforms, MAX_INK_RADIUS } from './scene/inkReveal';
 import { loadSamurai } from './scene/samurai';
 import { filterSecondaryTracks } from './scene/secondary';
 import { createStage, SHADOW_OPACITY } from './scene/stage';
+import { createSlashTrail } from './scene/slashTrail';
 import { createScroller } from './timeline/scroller';
 import { sampleTimeline } from './timeline/timeline';
+import { mountBambooLabels } from './ui/bambooLabels';
+import { mountCards } from './ui/cards';
 import { mountPanels, type Panels } from './ui/panels';
 import { hasWebGL2 } from './webgl';
 
@@ -30,6 +36,10 @@ const hook = installSiteHook({
 const panelsRoot = document.querySelector<HTMLElement>('#panels');
 if (!panelsRoot) throw new Error('missing #panels root');
 const panels = mountPanels(panelsRoot, profile);
+const cardsRoot = document.querySelector<HTMLElement>('#cards');
+const labelsRoot = document.querySelector<HTMLElement>('#bamboo-labels');
+if (!cardsRoot || !labelsRoot) throw new Error('missing #cards or #bamboo-labels root');
+const cards = mountCards(cardsRoot, profile);
 
 /** Scroll position as 0..1 of the track, unless ?p= pins it. */
 function scrollTarget(): number {
@@ -52,6 +62,7 @@ const loaded = new Promise<void>((r) => (resolveLoaded = r));
 function showAsDocument(p: Panels): void {
   document.documentElement.classList.add('no-webgl');
   p.setVisibility({ name: 1, about: 1, skills: 1, outro: 1 });
+  cards.showAll();
 }
 
 async function start(intro: Intro | null): Promise<void> {
@@ -97,6 +108,37 @@ async function start(intro: Intro | null): Promise<void> {
     stage.camera.lookAt(...params.cam.target);
   }
 
+  // The bamboo grove, sprouting in its beat; clicking a stalk (or its label) makes him lunge and cut it.
+  const bamboo = GROVE.headings.map((h, i) => {
+    const a = (h * Math.PI) / 180;
+    const b = createBamboo({
+      position: new Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(GROVE.radius),
+      height: GROVE.height,
+      cutHeight: GROVE.cutHeight,
+      cutTiltDeg: GROVE.cutTiltDeg,
+      seed: i + 1,
+    });
+    b.setRise(0);
+    stage.scene.add(b.group);
+    return b;
+  });
+  const slash = createSlashAction();
+  const trail = createSlashTrail();
+  stage.scene.add(trail.mesh);
+  const labels = mountBambooLabels(labelsRoot!, (i) => interaction.pick(i));
+  const interaction = createInteraction({
+    canvas,
+    camera: stage.camera,
+    bamboo,
+    yaws: GROVE.headings,
+    slash,
+    cards,
+    labels,
+    trail,
+    props: rig.props,
+  });
+  const labelAt = new Vector3();
+
   let last = performance.now();
   stage.renderer.setAnimationLoop(() => {
     const now = performance.now();
@@ -104,7 +146,21 @@ async function start(intro: Intro | null): Promise<void> {
     last = now;
     samurai.mixer.update(dt);
     const t = sampleTimeline(scroller.update(dt));
-    rig.apply(staticPose ?? blendPoses(POSES[t.poseFrom], POSES[t.poseTo], t.poseT));
+    const scrollPose = staticPose ?? blendPoses(POSES[t.poseFrom], POSES[t.poseTo], t.poseT);
+    const s = slash.sample(now / 1000);
+    lungeOffset(s, samurai.root.position);
+    rig.apply(s ? blendPoses(scrollPose, { ...blendPoses(POSES[s.from], POSES[s.to], s.t), yaw: s.yawDeg }, s.weight) : scrollPose);
+    interaction.update(now / 1000, s);
+    interaction.setActive(t.bambooActive);
+    const rise = groveRise(t.beat, t.beatT);
+    bamboo.forEach((b, i) => {
+      b.setRise(rise);
+      b.update(dt);
+      if (t.bambooActive) {
+        labelAt.set(b.group.position.x, b.group.position.y + GROVE.height, b.group.position.z).project(stage.camera);
+        labels.place(i, ((labelAt.x + 1) / 2) * window.innerWidth, ((1 - labelAt.y) / 2) * window.innerHeight);
+      }
+    });
     if (!params.cam) {
       const cam = stage.camera;
       cam.position.set(...t.camera.position);

@@ -107,6 +107,131 @@ body {
   justify-content: center;
 }
 
+/* Bamboo labels: one button above each stalk, placed every frame. */
+#bamboo-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#bamboo-labels[hidden] {
+  display: none;
+}
+
+.bamboo-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--ink);
+  background: rgb(244 241 234 / 0.88);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.15;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.bamboo-label:hover,
+.bamboo-label:focus-visible {
+  background: var(--ink);
+  color: var(--paper);
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.bamboo-label .jp {
+  font-size: 1.25rem;
+}
+
+.bamboo-label .en {
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Cards: what a cut stalk reveals. One at a time, wiped in like the panels. */
+#cards {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  top: 50%;
+  left: clamp(1rem, 6vw, 5rem);
+  width: min(26rem, 88vw);
+  max-height: 80vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid rgb(20 20 20 / 0.14);
+  border-left: 3px solid var(--red);
+  background: var(--paper);
+  box-shadow: 0 0.75rem 2.5rem rgb(20 20 20 / 0.22);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  transform: translateY(-50%);
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+  visibility: hidden;
+  transition: clip-path 350ms ease-out, opacity 250ms, visibility 0s 350ms;
+}
+
+.card[aria-hidden='false'] {
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: clip-path 350ms ease-out, opacity 250ms, visibility 0s;
+}
+
+.card h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.card h2:focus {
+  outline: none;
+}
+
+.card h3 {
+  margin: 1rem 0 0.1rem;
+  font-size: 1.05rem;
+}
+
+.card p {
+  margin: 0.2rem 0;
+}
+
+.card .meta {
+  color: var(--red);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+
+.card a {
+  color: inherit;
+}
+
+.card-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
 /* Without WebGL the page is a plain document. */
 .no-webgl #track {
   display: none;
@@ -115,6 +240,22 @@ body {
 .no-webgl #panels {
   position: static;
   pointer-events: auto;
+}
+
+.no-webgl #cards {
+  position: static;
+  pointer-events: auto;
+}
+
+.no-webgl .card {
+  position: static;
+  width: auto;
+  max-width: 40rem;
+  max-height: none;
+  margin: 4rem auto;
+  transform: none;
+  clip-path: none;
+  box-shadow: none;
 }
 
 .no-webgl .panel {
