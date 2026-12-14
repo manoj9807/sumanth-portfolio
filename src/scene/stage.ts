@@ -1,7 +1,9 @@
 import {
   Color,
   DirectionalLight,
+  HalfFloatType,
   HemisphereLight,
+  LinearSRGBColorSpace,
   Mesh,
   NeutralToneMapping,
   PCFSoftShadowMap,
@@ -11,12 +13,20 @@ import {
   Scene,
   ShadowMaterial,
   SRGBColorSpace,
+  Vector2,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { inverseNeutralToneMap } from './toneInverse';
 
 export const PAPER = '#F4F1EA';
 export const SHADOW_OPACITY = 0.18;
+export const BLOOM_THRESHOLD = 1.25;
 
 export interface Stage {
   renderer: WebGLRenderer;
@@ -41,7 +51,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   renderer.localClippingEnabled = true;
 
   const scene = new Scene();
-  scene.background = new Color(PAPER);
+  // OutputPass tone-maps everything, background included; pre-compensate so the paper stays exactly PAPER.
+  const paper = new Color(PAPER);
+  const bg = inverseNeutralToneMap([paper.r, paper.g, paper.b]);
+  scene.background = new Color().setRGB(bg[0], bg[1], bg[2], LinearSRGBColorSpace);
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
@@ -71,6 +84,16 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   shadowPlane.receiveShadow = true;
   scene.add(shadowPlane);
 
+  // Linear HDR buffer (MSAA) → bloom on the HDR eyes only → tone mapping + sRGB.
+  const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, target);
+  composer.addPass(new RenderPass(scene, camera));
+  // Threshold sits above the pre-compensated paper (luminance ~1.1) and below the HDR eyes (~1.9).
+  composer.addPass(new UnrealBloomPass(new Vector2(1, 1), 0.8, 0.4, BLOOM_THRESHOLD));
+  composer.addPass(new OutputPass());
+  // Count the whole frame (every pass) in renderer.info, not just the last pass.
+  renderer.info.autoReset = false;
+
   return {
     renderer,
     scene,
@@ -78,11 +101,15 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     keyLight,
     shadowPlane,
     render() {
-      renderer.render(scene, camera);
+      renderer.info.reset();
+      composer.render();
     },
     resize(width, height) {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatioCap(width)));
+      const ratio = Math.min(window.devicePixelRatio, pixelRatioCap(width));
+      renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
+      composer.setPixelRatio(ratio);
+      composer.setSize(width, height);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     },

@@ -3,11 +3,14 @@ import { Box3, Vector3 } from 'three';
 import { readDebugParams } from './debug';
 import { createPoseRig } from './rig/poseRig';
 import { profile } from './content';
+import { runIntro, type Intro } from './intro/intro';
 import { blendPoses, isPoseId, POSES, type Pose } from './rig/poses';
 import { installSiteHook } from './siteHook';
+import { createEyes } from './scene/eyes';
+import { applyInkReveal, createInkUniforms, MAX_INK_RADIUS } from './scene/inkReveal';
 import { loadSamurai } from './scene/samurai';
 import { filterSecondaryTracks } from './scene/secondary';
-import { createStage } from './scene/stage';
+import { createStage, SHADOW_OPACITY } from './scene/stage';
 import { createScroller } from './timeline/scroller';
 import { sampleTimeline } from './timeline/timeline';
 import { mountPanels, type Panels } from './ui/panels';
@@ -35,12 +38,23 @@ function scrollTarget(): number {
   return room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
 }
 
+/** Eyes on the blindfold, in character space (z is snapped onto the blindfold by raycast). */
+const EYE_CENTER = new Vector3(0, 1.655, 0.06);
+const EYE_SPACING = 0.065;
+
+const introEl = document.querySelector<HTMLElement>('#intro');
+if (!introEl) throw new Error('missing #intro');
+// Authoring and screenshot views (?p=, ?pose=, ?cam=) open straight onto the scene.
+const skipIntro = params.p !== null || params.pose !== null || params.cam !== null;
+let resolveLoaded!: () => void;
+const loaded = new Promise<void>((r) => (resolveLoaded = r));
+
 function showAsDocument(p: Panels): void {
   document.documentElement.classList.add('no-webgl');
   p.setVisibility({ name: 1, about: 1, skills: 1, outro: 1 });
 }
 
-async function start(): Promise<void> {
+async function start(intro: Intro | null): Promise<void> {
   history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
 
@@ -51,7 +65,7 @@ async function start(): Promise<void> {
   window.addEventListener('resize', () => stage.resize(window.innerWidth, window.innerHeight));
   hook.stats = () => ({ calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles });
 
-  const samurai = await loadSamurai(MODEL_URL, () => {});
+  const samurai = await loadSamurai(MODEL_URL, (f) => intro?.setProgress(f));
   stage.scene.add(samurai.root);
   hook.probe = () => {
     const pelvis = samurai.root.worldToLocal(samurai.bones.pelvis.getWorldPosition(new Vector3()));
@@ -63,6 +77,10 @@ async function start(): Promise<void> {
   const rig = createPoseRig(samurai, BASE_POSE_TIME);
   hook.poseReport = () => rig.report();
   if (import.meta.env.DEV) Object.assign(window, { __dev: { samurai, rig } });
+  const surface = samurai.meshes.filter((m) => m !== samurai.swordMesh && m !== samurai.scabbardMesh);
+  const eyes = createEyes(samurai.bones.head, EYE_CENTER, EYE_SPACING, samurai.root, surface);
+  const ink = createInkUniforms();
+  applyInkReveal(samurai.materials, ink);
   const secondary = samurai.mixer.clipAction(filterSecondaryTracks(samurai.idle));
   if (!params.freeze) secondary.play();
   // ?pose= (with optional ?tweak=) pins one pose for authoring; otherwise the scroll timeline drives it.
@@ -97,16 +115,30 @@ async function start(): Promise<void> {
       }
     }
     panels.setVisibility(t.panels);
+    // A pinned pose is for looking at the figure, so show all of it.
+    const inkAmount = staticPose ? 1 : t.ink;
+    eyes.worldCenter(ink.uInkOrigin.value);
+    ink.uInkRadius.value = inkAmount >= 1 ? 1e3 : inkAmount * MAX_INK_RADIUS;
+    stage.shadowPlane.material.opacity = SHADOW_OPACITY * inkAmount;
+    eyes.update(now / 1000);
     stage.render();
-    hook.ready = true;
+    if (!hook.ready) {
+      hook.ready = true;
+      resolveLoaded();
+    }
   });
 }
 
 if (hasWebGL2()) {
-  start().catch((err: unknown) => {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const intro = skipIntro ? null : runIntro(introEl, loaded, { reducedMotion });
+  if (!intro) introEl.remove();
+  start(intro).catch((err: unknown) => {
     console.error('Could not start the 3D scene:', err);
     showAsDocument(panels);
+    resolveLoaded(); // let the intro play out onto the readable document
   });
 } else {
+  introEl.remove();
   showAsDocument(panels);
 }
