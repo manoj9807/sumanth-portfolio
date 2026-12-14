@@ -22,3 +22,108 @@ body {
 .no-webgl #scene {
   display: none;
 }
+
+/* Scroll film: a tall track drives progress; panels float over the fixed canvas. */
+#track {
+  height: 900vh;
+}
+
+#panels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.panel {
+  --v: 0;
+  position: absolute;
+  top: 50%;
+  max-width: min(30rem, 40vw);
+  transform: translateY(-50%);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  /* Directional wipe: revealed left to right as --v goes 0 → 1. */
+  clip-path: inset(0 calc((1 - var(--v)) * 100%) 0 0);
+  opacity: min(1, calc(var(--v) * 2));
+}
+
+.panel[aria-hidden='false'] {
+  pointer-events: auto;
+}
+
+.panel h1 {
+  margin: 0.1em 0;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  line-height: 1;
+}
+
+.panel h2 {
+  margin: 0 0 0.5em;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.panel .kicker {
+  margin: 0;
+  color: var(--red);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.panel a {
+  color: inherit;
+}
+
+.panel .credit {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.links {
+  display: flex;
+  gap: 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+[data-panel='name'],
+[data-panel='skills'] {
+  left: 7vw;
+}
+
+[data-panel='about'] {
+  right: 7vw;
+}
+
+[data-panel='outro'] {
+  top: auto;
+  bottom: 6vh;
+  left: 50%;
+  max-width: min(44rem, 88vw);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+[data-panel='outro'] .links {
+  justify-content: center;
+}
+
+/* Without WebGL the page is a plain document. */
+.no-webgl #track {
+  display: none;
+}
+
+.no-webgl #panels {
+  position: static;
+  pointer-events: auto;
+}
+
+.no-webgl .panel {
+  position: static;
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+  transform: none;
+  clip-path: none;
+  opacity: 1;
+  text-align: left;
+}

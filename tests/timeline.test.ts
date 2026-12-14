@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+import { BEATS, type BeatId } from '../src/timeline/beats';
+import { EYES_CAMERA, sampleTimeline } from '../src/timeline/timeline';
+
+/** Samples beat `id` at local fraction t. */
+function at(id: BeatId, t: number) {
+  const b = BEATS.find((x) => x.id === id)!;
+  return sampleTimeline(b.start + t * (b.end - b.start));
+}
+
+test('beats tile the whole scroll in order', () => {
+  expect(BEATS[0].start).toBe(0);
+  expect(BEATS.at(-1)!.end).toBe(1);
+  BEATS.slice(1).forEach((b, i) => expect(b.start).toBe(BEATS[i].end));
+  for (const b of BEATS) expect(sampleTimeline((b.start + b.end) / 2).beat).toBe(b.id);
+});
+
+test('the start is the eyes close-up with nothing shown', () => {
+  const s0 = sampleTimeline(0);
+  expect([s0.beat, s0.ink, s0.camera]).toEqual(['reveal', 0, EYES_CAMERA]);
+  expect(Object.values(s0.panels).every((v) => v === 0)).toBe(true);
+});
+
+test('progress is clamped', () => {
+  expect(sampleTimeline(-1)).toEqual(sampleTimeline(0));
+  expect(sampleTimeline(2)).toEqual(sampleTimeline(1));
+});
+
+test('the end holds the bow with the outro shown', () => {
+  const s1 = sampleTimeline(1);
+  expect([s1.beat, s1.poseFrom, s1.poseTo, s1.poseT, s1.panels.outro]).toEqual(['bow', 'bow', 'bow', 1, 1]);
+});
+
+test('each panel shows only in its beat', () => {
+  expect(at('draw', 0.7).panels.name).toBe(1);
+  expect(at('draw', 0.1).panels.name).toBe(0);
+  expect(at('guard', 0.7).panels.name).toBe(0);
+  expect(at('guard', 0.7).panels.about).toBe(1);
+  expect(at('cut', 0.7).panels.skills).toBe(1);
+});
+
+test('multi-pose beats step through their poses, starting from the previous beat', () => {
+  expect([at('guard', 0.15).poseFrom, at('guard', 0.15).poseTo]).toEqual(['drawn', 'tuck']);
+  expect([at('guard', 0.45).poseFrom, at('guard', 0.45).poseTo]).toEqual(['tuck', 'guard']);
+  expect([at('bow', 0.15).poseFrom, at('bow', 0.15).poseTo]).toEqual(['ready', 'tuck']);
+  expect([at('bow', 0.45).poseFrom, at('bow', 0.45).poseTo]).toEqual(['presheathe', 'bow']);
+});
+
+test('ink reveals during the reveal beat and stays', () => {
+  expect(at('reveal', 1).ink).toBe(1);
+  expect(at('cut', 0.5).ink).toBe(1);
+});
+
+test('bamboo is interactive only in its beat', () => {
+  expect(at('bamboo', 0.5).bambooActive).toBe(true);
+  expect(at('cut', 0.5).bambooActive).toBe(false);
+  expect(at('bow', 0.5).bambooActive).toBe(false);
+});

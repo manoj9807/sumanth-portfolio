@@ -2,11 +2,15 @@ import './styles.css';
 import { Box3, Vector3 } from 'three';
 import { readDebugParams } from './debug';
 import { createPoseRig } from './rig/poseRig';
-import { isPoseId, POSES, type Pose } from './rig/poses';
+import { profile } from './content';
+import { blendPoses, isPoseId, POSES, type Pose } from './rig/poses';
 import { installSiteHook } from './siteHook';
 import { loadSamurai } from './scene/samurai';
 import { filterSecondaryTracks } from './scene/secondary';
 import { createStage } from './scene/stage';
+import { createScroller } from './timeline/scroller';
+import { sampleTimeline } from './timeline/timeline';
+import { mountPanels, type Panels } from './ui/panels';
 import { hasWebGL2 } from './webgl';
 
 /** Idle-clip time frozen as the base every pose is layered on. */
@@ -19,6 +23,22 @@ const hook = installSiteHook({
   settled: () => true,
   stats: () => ({ calls: 0, triangles: 0 }),
 });
+
+const panelsRoot = document.querySelector<HTMLElement>('#panels');
+if (!panelsRoot) throw new Error('missing #panels root');
+const panels = mountPanels(panelsRoot, profile);
+
+/** Scroll position as 0..1 of the track, unless ?p= pins it. */
+function scrollTarget(): number {
+  if (params.p !== null) return params.p;
+  const room = document.documentElement.scrollHeight - window.innerHeight;
+  return room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
+}
+
+function showAsDocument(p: Panels): void {
+  document.documentElement.classList.add('no-webgl');
+  p.setVisibility({ name: 1, about: 1, skills: 1, outro: 1 });
+}
 
 async function start(): Promise<void> {
   history.scrollRestoration = 'manual';
@@ -45,10 +65,15 @@ async function start(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { __dev: { samurai, rig } });
   const secondary = samurai.mixer.clipAction(filterSecondaryTracks(samurai.idle));
   if (!params.freeze) secondary.play();
-  const chosen = params.pose && isPoseId(params.pose) ? POSES[params.pose] : POSES.rest;
-  const staticPose: Pose = params.tweak
-    ? { ...chosen, ...params.tweak, bones: { ...chosen.bones, ...(params.tweak.bones as Pose['bones'] | undefined) } }
-    : chosen;
+  // ?pose= (with optional ?tweak=) pins one pose for authoring; otherwise the scroll timeline drives it.
+  const chosen = params.pose && isPoseId(params.pose) ? POSES[params.pose] : null;
+  const staticPose: Pose | null =
+    chosen && params.tweak
+      ? { ...chosen, ...params.tweak, bones: { ...chosen.bones, ...(params.tweak.bones as Pose['bones'] | undefined) } }
+      : chosen;
+  const scroller = createScroller(scrollTarget);
+  hook.progress = () => scroller.current();
+  hook.settled = () => scroller.settled();
   if (params.cam) {
     stage.camera.position.set(...params.cam.position);
     stage.camera.lookAt(...params.cam.target);
@@ -60,7 +85,18 @@ async function start(): Promise<void> {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     samurai.mixer.update(dt);
-    rig.apply(staticPose);
+    const t = sampleTimeline(scroller.update(dt));
+    rig.apply(staticPose ?? blendPoses(POSES[t.poseFrom], POSES[t.poseTo], t.poseT));
+    if (!params.cam) {
+      const cam = stage.camera;
+      cam.position.set(...t.camera.position);
+      cam.lookAt(...t.camera.target);
+      if (cam.fov !== t.camera.fov) {
+        cam.fov = t.camera.fov;
+        cam.updateProjectionMatrix();
+      }
+    }
+    panels.setVisibility(t.panels);
     stage.render();
     hook.ready = true;
   });
@@ -69,8 +105,8 @@ async function start(): Promise<void> {
 if (hasWebGL2()) {
   start().catch((err: unknown) => {
     console.error('Could not start the 3D scene:', err);
-    document.documentElement.classList.add('no-webgl');
+    showAsDocument(panels);
   });
 } else {
-  document.documentElement.classList.add('no-webgl');
+  showAsDocument(panels);
 }
