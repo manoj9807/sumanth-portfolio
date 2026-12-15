@@ -1,0 +1,8 @@
+/* The slit is one canvas (src/ui/slit.ts): the black on both sides of a crooked cut, and the electricity on its edges. */
+.slit-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
