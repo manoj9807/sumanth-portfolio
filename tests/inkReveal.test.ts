@@ -18,5 +18,7 @@ test('patches materials to discard outside the ink radius', () => {
   expect(shader.uniforms.uInkRadius).toBe(u.uInkRadius);
   // Every anchor the patch relies on was found (no silent no-op).
   expect(shader.vertexShader).toMatch(/vInkWorldPos\s*=/);
-  expect(shader.fragmentShader).toMatch(/inkBand/);
+  // On the night stage the edge glows (an HDR rim the bloom picks up) rather than inking.
+  expect(shader.fragmentShader).toMatch(/inkRim/);
+  expect(shader.fragmentShader).not.toMatch(/vec3\(0\.0070\)/);
 });

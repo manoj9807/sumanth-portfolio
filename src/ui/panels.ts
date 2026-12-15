@@ -1,4 +1,4 @@
-import { MODEL_CREDIT, type Profile } from '../content';
+import type { Profile } from '../content';
 import type { PanelId } from '../timeline/beats';
 
 export interface Panels {
@@ -11,18 +11,6 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   e.append(...children);
   return e;
-}
-
-/** Renders text with every http(s) URL in it as a link; the text itself is unchanged. */
-function linkify(text: string): Child[] {
-  const out: Child[] = [];
-  let last = 0;
-  for (const m of text.matchAll(/https?:\/\/[^\s)]+/g)) {
-    out.push(text.slice(last, m.index), el('a', { href: m[0], rel: 'noopener' }, m[0]));
-    last = m.index! + m[0].length;
-  }
-  out.push(text.slice(last));
-  return out;
 }
 
 function build(id: PanelId, profile: Profile): HTMLElement {
@@ -43,16 +31,26 @@ function build(id: PanelId, profile: Profile): HTMLElement {
       return el('section', { class: 'panel', 'aria-label': 'Contact' },
         el('h2', {}, 'Contact'),
         el('p', {}, el('a', { href: `mailto:${profile.contact.email}` }, profile.contact.email)),
-        el('ul', { class: 'links' }, ...profile.contact.links.map((l) => el('li', {}, el('a', { href: l.href, rel: 'noopener' }, l.label)))),
-        el('p', { class: 'credit' }, ...linkify(MODEL_CREDIT)));
+        el('ul', { class: 'links' }, ...profile.contact.links.map((l) => el('li', {}, el('a', { href: l.href, rel: 'noopener' }, l.label)))));
   }
 }
 
 const IDS: PanelId[] = ['name', 'about', 'skills', 'outro'];
 
+/**
+ * A parchment scroll: the content on its paper between two lacquered rods. Side panels hang (rods top and bottom,
+ * the paper unrolling downward); the closing panel is a handscroll (the same two rods, left and right, unrolling
+ * from the centre). The rods are decoration.
+ */
+export function scroll(node: HTMLElement): HTMLElement {
+  const paper = el('div', { class: 'paper' }, ...node.childNodes);
+  node.append(el('span', { class: 'rod top', 'aria-hidden': 'true' }), paper, el('span', { class: 'rod bottom', 'aria-hidden': 'true' }));
+  return node;
+}
+
 export function mountPanels(root: HTMLElement, profile: Profile): Panels {
   const panels = IDS.map((id) => {
-    const node = build(id, profile);
+    const node = scroll(build(id, profile));
     node.dataset.panel = id;
     root.append(node);
     return { id, node, shown: null as boolean | null };

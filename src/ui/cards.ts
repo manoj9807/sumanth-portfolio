@@ -1,4 +1,5 @@
 import type { Profile } from '../content';
+import { scroll } from './panels';
 
 export type CardId = 'projects' | 'experience' | 'contact';
 /** Bamboo order, left to right. */
@@ -63,7 +64,9 @@ export function mountCards(root: HTMLElement, profile: Profile): Cards {
     const seal = el('span', { class: 'seal', lang: 'ja', 'aria-hidden': 'true' }, CARD_META[id].kanji);
     const heading = el('h2', { id: `card-${id}-title`, tabindex: '-1' }, seal, CARD_META[id].title);
     const close = el('button', { type: 'button', class: 'card-close', 'aria-label': 'Close' }, '×');
-    const node = el('section', { class: 'card', 'data-card': id, role: 'dialog', 'aria-labelledby': heading.id }, close, heading, ...body(id, profile));
+    // A hanging scroll: heading and body on the paper; the close button sits on the scroll, above the paper.
+    const node = scroll(el('section', { class: 'card', 'data-card': id, role: 'dialog', 'aria-labelledby': heading.id }, heading, ...body(id, profile)));
+    node.prepend(close);
     root.append(node);
     return { id, node, heading, close };
   });

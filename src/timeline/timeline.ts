@@ -1,8 +1,8 @@
 import type { PoseId } from '../rig/poses';
 import { BEATS, NARROW_FOV_BONUS, type Beat, type BeatId, type CameraState, type PanelId, type Vec3 } from './beats';
 
-/** Where the film opens: tight on the eyes. */
-export const EYES_CAMERA: CameraState = { position: [0, 1.64, 0.55], target: [0, 1.64, 0], fov: 30 };
+/** Where the film opens: straight on his glowing eye (measured at the top of the film), framed by the slit. */
+export const EYES_CAMERA: CameraState = { position: [-0.03, 1.653, 0.62], target: [-0.03, 1.653, 0], fov: 30 };
 
 export interface TimelineSample {
   beat: BeatId;
@@ -11,8 +11,10 @@ export interface TimelineSample {
   poseTo: PoseId;
   poseT: number;
   camera: CameraState;
-  /** 0..1 progress of the ink reveal. */
+  /** 0..1 progress of the reveal spreading over him from the eye. */
   ink: number;
+  /** 0 = black, 1 = the full night (sky, ground, mist); comes up just behind the reveal. */
+  night: number;
   panels: Record<PanelId, number>;
   bambooActive: boolean;
 }
@@ -56,7 +58,8 @@ export function sampleTimeline(progress: number, narrow = false): TimelineSample
     poseT = smoothstep(0, 1, move * steps - seg);
   }
 
-  const from = i > 0 ? shotOf(BEATS[i - 1], narrow) : narrow ? widened(EYES_CAMERA) : EYES_CAMERA;
+  const opening = narrow ? { ...EYES_CAMERA, fov: EYES_CAMERA.fov + NARROW_FOV_BONUS } : EYES_CAMERA;
+  const from = i > 0 ? shotOf(BEATS[i - 1], narrow) : opening;
   const to = shotOf(beat, narrow);
   const k = smoothstep(0, 1, move);
   const camera: CameraState = {
@@ -79,6 +82,7 @@ export function sampleTimeline(progress: number, narrow = false): TimelineSample
     poseT,
     camera,
     ink: i === 0 ? smoothstep(0.15, 0.95, beatT) : 1,
+    night: i === 0 ? smoothstep(0.35, 0.95, beatT) : 1,
     panels,
     bambooActive: beat.id === 'bamboo',
   };

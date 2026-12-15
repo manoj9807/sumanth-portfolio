@@ -6,24 +6,23 @@ export interface DebugCamera {
 export interface DebugParams {
   /** Fixed scroll progress in [0, 1], or null to follow the real scroll position. */
   p: number | null;
-  /** Pause secondary motion and blinking for deterministic screenshots. */
+  /** Pause secondary motion, blinking and the weather (no lightning strikes; rain, leaves and embers held still). */
   freeze: boolean;
-  /** Show one pose statically (validated against the pose library by the caller). */
-  pose: string | null;
+  /** A frame of the baked film to pin him at (0–240 scroll film, 300–330 slash), for authoring. */
+  frame: number | null;
   /** Override the camera: `cam=px,py,pz,tx,ty,tz`. */
   cam: DebugCamera | null;
-  /** JSON object of pose overrides merged onto the shown pose (for tuning). */
-  tweak: Record<string, unknown> | null;
+  /** Flat, bright authoring light, so hands and joints read in screenshots. */
+  studio: boolean;
 }
 
-function readTweak(raw: string | null): Record<string, unknown> | null {
-  if (!raw) return null;
-  try {
-    const v: unknown = JSON.parse(raw);
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
+/** Last frame of the baked film (the end of the slash). */
+const LAST_FRAME = 330;
+
+function readFrame(raw: string | null): number | null {
+  if (raw === null || raw.trim() === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 && n <= LAST_FRAME ? n : null;
 }
 
 function readCam(raw: string | null): DebugCamera | null {
@@ -40,8 +39,8 @@ export function readDebugParams(search: string): DebugParams {
   return {
     p: Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : null,
     freeze: q.has('freeze'),
-    pose: q.get('pose') || null,
+    frame: readFrame(q.get('frame')),
     cam: readCam(q.get('cam')),
-    tweak: readTweak(q.get('tweak')),
+    studio: q.has('studio'),
   };
 }

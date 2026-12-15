@@ -1,9 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { readDebugParams } from '../src/debug';
 
-test('parses progress, freeze and pose', () => {
-  expect(readDebugParams('?p=0.42&freeze')).toEqual({ p: 0.42, freeze: true, pose: null, cam: null, tweak: null });
-  expect(readDebugParams('?pose=guard').pose).toBe('guard');
+test('parses progress, freeze and frame', () => {
+  expect(readDebugParams('?p=0.42&freeze')).toEqual({ p: 0.42, freeze: true, frame: null, cam: null, studio: false });
+  expect(readDebugParams('?frame=96').frame).toBe(96);
+  expect(readDebugParams('?frame=314.5').frame).toBe(314.5);
+});
+
+test('a pinned frame must lie in the baked film', () => {
+  expect(readDebugParams('?frame=0').frame).toBe(0);
+  expect(readDebugParams('?frame=330').frame).toBe(330);
+  expect(readDebugParams('?frame=-1').frame).toBeNull();
+  expect(readDebugParams('?frame=331').frame).toBeNull();
+  expect(readDebugParams('?frame=guard').frame).toBeNull();
+  expect(readDebugParams('?frame=').frame).toBeNull();
 });
 
 test('clamps progress into [0, 1] and ignores garbage', () => {
@@ -13,7 +23,7 @@ test('clamps progress into [0, 1] and ignores garbage', () => {
 });
 
 test('empty query gives defaults', () => {
-  expect(readDebugParams('')).toEqual({ p: null, freeze: false, pose: null, cam: null, tweak: null });
+  expect(readDebugParams('')).toEqual({ p: null, freeze: false, frame: null, cam: null, studio: false });
 });
 
 test('debug camera takes six numbers: position then target', () => {
@@ -22,11 +32,7 @@ test('debug camera takes six numbers: position then target', () => {
   expect(readDebugParams('?cam=a,b,c,d,e,f').cam).toBeNull();
 });
 
-test('tweak takes a JSON object of pose overrides', () => {
-  expect(readDebugParams('?tweak=' + encodeURIComponent('{"draw":0.5,"bones":{"head":[0,10,0]}}')).tweak).toEqual({
-    draw: 0.5,
-    bones: { head: [0, 10, 0] },
-  });
-  expect(readDebugParams('?tweak=not-json').tweak).toBeNull();
-  expect(readDebugParams('?tweak=[1,2]').tweak).toBeNull();
+test('studio lighting is an authoring flag', () => {
+  expect(readDebugParams('?frame=96&studio').studio).toBe(true);
+  expect(readDebugParams('?frame=96').studio).toBe(false);
 });

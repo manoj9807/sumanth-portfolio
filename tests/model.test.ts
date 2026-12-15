@@ -5,9 +5,10 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { expect, test } from '@playwright/test';
 import { BONE_NAMES, PROP_BONES } from '../src/rig/bones';
 
-const GLB = 'public/models/samurai.glb';
+/** The model the site loads: the optimised samurai, re-rigged and animated in Blender (see rig/film). */
+const GLB = 'public/models/samurai-film.glb';
 
-test('optimised samurai model meets the budget and keeps the rig', async () => {
+test('samurai film model meets the budget, keeps the rig and carries both clips', async () => {
   expect(statSync(GLB).size).toBeLessThanOrEqual(6 * 1024 * 1024);
 
   await MeshoptDecoder.ready;
@@ -21,6 +22,11 @@ test('optimised samurai model meets the budget and keeps the rig', async () => {
   expect(root.listSkins()).toHaveLength(1);
   expect(root.listSkins()[0].listJoints()).toHaveLength(96);
   expect(root.listAnimations().map((a) => a.getName())).toContain('Take 001');
+  const film = root.listAnimations().find((a) => a.getName() === 'Samurai');
+  expect(film).toBeDefined();
+  // 330 frames at 24 fps: the scroll film (0–240) and the bamboo slash (300–330).
+  const end = Math.max(...film!.listSamplers().map((s) => s.getInput()!.getMax([])[0]));
+  expect(end).toBeCloseTo(330 / 24, 4);
   for (const n of [...Object.values(BONE_NAMES), ...Object.values(PROP_BONES)]) expect(nodeNames).toContain(n);
   for (const t of root.listTextures()) {
     expect(t.getMimeType()).toBe('image/webp');

@@ -5,3 +5,4 @@ test-results/
 playwright-report/
 .superpowers/
 *.stackdump
+.e2e-dist/

@@ -24,6 +24,8 @@ export interface Samurai {
   scabbardMesh: SkinnedMesh;
   materials: MeshStandardMaterial[];
   idle: AnimationClip;
+  /** The baked film authored in Blender: scroll film at frames 0–240, bamboo slash at 300–330 (see rig/film). */
+  film: AnimationClip;
   mixer: AnimationMixer;
 }
 
@@ -100,13 +102,18 @@ export async function loadSamurai(url: string, onProgress: (fraction: number) =>
     Object.entries(PROP_BONES).map(([k, name]) => [k, findBone(model, name)]),
   ) as Record<PropBoneKey, Bone>;
 
+  const idle = gltf.animations.find((a) => a.name === 'Take 001');
+  if (!idle) throw new Error('samurai model is missing its idle clip "Take 001"');
+  const film = gltf.animations.find((a) => a.name === 'Samurai');
+  if (!film) throw new Error('samurai model is missing its film clip "Samurai"');
+  // The file's rest skeleton is Blender's bind layout, not a stance he ever takes: measure him in the film's
+  // first frame. This throwaway mixer is never stopped, since stopping would put the rest skeleton back.
+  new AnimationMixer(model).clipAction(film).play().getMixer().update(0);
+
   const root = new Group();
   root.name = 'samurai';
   root.add(model);
   normalise(model, bones);
-
-  const idle = gltf.animations.find((a) => a.name === 'Take 001');
-  if (!idle) throw new Error('samurai model is missing its idle clip "Take 001"');
 
   return {
     root,
@@ -117,6 +124,7 @@ export async function loadSamurai(url: string, onProgress: (fraction: number) =>
     scabbardMesh: meshBoundTo(meshes, props.scabbard),
     materials: [...materials],
     idle,
+    film,
     mixer: new AnimationMixer(model),
   };
 }

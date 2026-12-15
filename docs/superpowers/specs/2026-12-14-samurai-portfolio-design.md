@@ -47,12 +47,19 @@ text can be read.
 
 ## Look
 
-- Paper-white stage `#F4F1EA`, ink black `#141414`, accent red `#D7263D`; soft contact shadow.
-- Headings *Shippori Mincho B1*, body *Zen Kaku Gothic New*, self-hosted (OFL-1.1 fonts).
-- Text panels are real HTML beside the figure, alternating sides; each wipes in along the direction
-  of the move that reveals it.
-- On white, additive glow and white trails are invisible. Slash trails are ink-black with a red edge. The eyes glow
-  with HDR red and bloom over the dark blindfold.
+*Revised 2026-12-14 after the first build: the user asked for a dark purple, ancient ("10 BC") feel, a black
+opening, a realistic slice and real-looking bamboo. The paper-white look below it is retired.*
+
+- A moonlit ancient bamboo grove at night: deep-violet sky with a moon, violet mist, a dark earth floor, a
+  dense grove fading into the fog. Moonlight rims the figure from behind; a low violet fill keeps him readable.
+- The film opens on black. A glowing katana slash (white-hot core, violet glow, sparks, a shockwave) tears
+  across and the black splits along the cut onto one red eye; the figure then emerges from the dark.
+- One glowing red eye on his left; a lacquered, bronze-rimmed patch over his right, on the blindfold.
+- Palette: night `#0B0714`, deep violet `#1A0F2E`, mist lavender `#B9A6D9`, bronze-gold `#C9A45C`, ivory
+  text `#EDE6D6`, eye red. Headings *Shippori Mincho B1*, body *Zen Kaku Gothic New*, self-hosted (OFL-1.1).
+- Text panels are real HTML beside the figure, alternating sides (bottom sheets on phones).
+- On the dark stage, slash trails glow (lavender-white core, red edge) and bloom.
+- He is left-handed: the katana is in his left hand and the scabbard is worn in his belt at the right hip.
 
 ## Model facts (from inspecting `scene.gltf`)
 

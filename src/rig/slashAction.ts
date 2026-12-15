@@ -9,6 +9,8 @@ export interface SlashSample {
   yawDeg: number;
   /** 0..1 along the lunge toward the target: there at impact, back by the end. */
   step: number;
+  /** Seconds since the click. */
+  elapsed: number;
 }
 
 export interface SlashAction {
@@ -58,7 +60,7 @@ export function createSlashAction(): SlashAction {
         startedAt = null;
         return null;
       }
-      const base = { yawDeg: yaw, step: e < SLASH.hold ? smoothstep(0, SLASH.impact, e) : 1 - smoothstep(SLASH.hold, SLASH.end, e) };
+      const base = { yawDeg: yaw, elapsed: e, step: e < SLASH.hold ? smoothstep(0, SLASH.impact, e) : 1 - smoothstep(SLASH.hold, SLASH.end, e) };
       if (e < SLASH.windup) return { ...base, from: 'ready', to: 'slashWindup', t: smoothstep(0, SLASH.windup, e), weight: smoothstep(0, 0.12, e) };
       // The strike accelerates into impact, then carries through.
       if (e < SLASH.impact) return { ...base, from: 'slashWindup', to: 'slashMid', t: ((e - SLASH.windup) / (SLASH.impact - SLASH.windup)) ** 2, weight: 1 };

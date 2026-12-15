@@ -31,7 +31,7 @@ float inkNoise(vec3 x) {
     f.z);
 }`;
 
-/** Discard beyond the noisy radius; a 4 cm band near the edge is inked, with a red rim at the very edge. */
+/** Discard beyond the noisy radius; a 4 cm band near the edge sinks into shadow, with a glowing seam at the very edge. */
 const FRAGMENT_CUT = /* glsl */ `
 // One-sided noise (never below the true distance), so radius 0 hides everything.
 float inkD = distance(vInkWorldPos, uInkOrigin) + inkNoise(vInkWorldPos * 7.0) * 0.25;
@@ -39,16 +39,16 @@ if (inkD > uInkRadius) discard;
 float inkBand = smoothstep(uInkRadius - 0.04, uInkRadius, inkD);
 float inkRim = smoothstep(uInkRadius - 0.012, uInkRadius, inkD);`;
 
-// Linear-space ink #141414 and red #D7263D.
+// He comes out of the dark: the edge falls to black, and the seam glows mist-lavender (HDR, so the bloom catches it).
 const FRAGMENT_TINT = /* glsl */ `
-gl_FragColor.rgb = mix(mix(gl_FragColor.rgb, vec3(0.0070), inkBand), vec3(0.6795, 0.0194, 0.0467), inkRim);`;
+gl_FragColor.rgb = mix(gl_FragColor.rgb * (1.0 - 0.85 * inkBand), vec3(1.7, 1.3, 2.4), inkRim);`;
 
 function insert(src: string, anchor: string, code: string, after: boolean): string {
   if (!src.includes(anchor)) throw new Error(`ink reveal: shader anchor "${anchor}" not found`);
   return src.replace(anchor, after ? `${anchor}\n${code}` : `${code}\n${anchor}`);
 }
 
-/** Patches the figure's materials so they appear only inside a spreading, noisy ink radius. */
+/** Patches the figure's materials so they appear only inside a spreading, noisy radius around the eye. */
 export function applyInkReveal(materials: Material[], u: InkUniforms): void {
   for (const m of materials) {
     const previous = m.onBeforeCompile.bind(m);

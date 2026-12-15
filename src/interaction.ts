@@ -1,5 +1,5 @@
 import { Raycaster, Vector2, Vector3, type Camera } from 'three';
-import type { Props } from './rig/props';
+import type { Blade } from './rig/blade';
 import type { SlashAction, SlashSample } from './rig/slashAction';
 import type { Bamboo } from './scene/bamboo';
 import type { SlashTrail } from './scene/slashTrail';
@@ -16,7 +16,7 @@ export interface InteractionDeps {
   cards: Cards;
   labels: BambooLabels;
   trail: SlashTrail;
-  props: Props;
+  props: Pick<Blade, 'swordSegment'>;
 }
 
 /** Delay between the cut and the card appearing, so the top is seen to slide first. */

@@ -21,6 +21,14 @@ test('the start is the eyes close-up with nothing shown', () => {
   expect(Object.values(s0.panels).every((v) => v === 0)).toBe(true);
 });
 
+test('the world comes up out of black just behind the figure', () => {
+  expect(sampleTimeline(0).night).toBe(0);
+  expect(at('reveal', 0.25).night).toBe(0); // the eye alone, then the figure starts to emerge
+  expect(at('reveal', 0.6).night).toBeGreaterThan(0);
+  expect(at('reveal', 0.6).night).toBeLessThan(at('reveal', 0.6).ink);
+  expect(sampleTimeline(0.5).night).toBe(1);
+});
+
 test('progress is clamped', () => {
   expect(sampleTimeline(-1)).toEqual(sampleTimeline(0));
   expect(sampleTimeline(2)).toEqual(sampleTimeline(1));
@@ -40,10 +48,17 @@ test('each panel shows only in its beat', () => {
 });
 
 test('multi-pose beats step through their poses, starting from the previous beat', () => {
-  expect([at('guard', 0.15).poseFrom, at('guard', 0.15).poseTo]).toEqual(['drawn', 'tuck']);
-  expect([at('guard', 0.45).poseFrom, at('guard', 0.45).poseTo]).toEqual(['tuck', 'guard']);
-  expect([at('bow', 0.15).poseFrom, at('bow', 0.15).poseTo]).toEqual(['ready', 'tuck']);
-  expect([at('bow', 0.45).poseFrom, at('bow', 0.45).poseTo]).toEqual(['presheathe', 'bow']);
+  const step = (id: Parameters<typeof at>[0], t: number) => [at(id, t).poseFrom, at(id, t).poseTo];
+  // Draw: the blade slides out along the scabbard, then rises.
+  expect(step('draw', 0.15)).toEqual(['rest', 'halfDrawn']);
+  expect(step('draw', 0.45)).toEqual(['halfDrawn', 'drawn']);
+  expect(step('guard', 0.3)).toEqual(['drawn', 'guard']);
+  // Cut: raised overhead, then down.
+  expect(step('cut', 0.15)).toEqual(['guard', 'jodan']);
+  expect(step('cut', 0.45)).toEqual(['jodan', 'cutEnd']);
+  // Sheathe is the draw backwards, ending in the bow.
+  expect(step('bow', 0.15)).toEqual(['ready', 'halfDrawn']);
+  expect(step('bow', 0.45)).toEqual(['halfDrawn', 'bow']);
 });
 
 test('ink reveals during the reveal beat and stays', () => {
@@ -66,6 +81,8 @@ test('narrow screens widen every shot by 8°, and the grove gets its own framing
   expect([aim[0], aim[2]]).toEqual([0, 0]);
   expect(aim[1]).toBe(sampleTimeline(p).camera.target[1]);
   expect(sampleTimeline(0, true).camera.fov).toBe(EYES_CAMERA.fov + 8);
+  // The opening stays aimed at the eye, so it sits in the middle of the slit on a phone too.
+  expect(sampleTimeline(0, true).camera.target).toEqual(EYES_CAMERA.target);
   const grove = BEATS.find((x) => x.id === 'bamboo')!;
   expect(grove.narrowCamera).toBeDefined();
   expect(sampleTimeline(grove.start + 0.8 * (grove.end - grove.start), true).camera).toEqual(grove.narrowCamera);

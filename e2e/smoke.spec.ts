@@ -9,7 +9,7 @@ test('loads with no errors and renders', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => window.__site?.ready, null, { timeout: 30_000 });
   expect(errors).toEqual([]);
-  expect(await page.locator('canvas').boundingBox()).toMatchObject({ width: 1280, height: 720 });
+  expect(await page.locator('#scene').boundingBox()).toMatchObject({ width: 1280, height: 720 });
 });
 
 test('re-fits canvas on resize', async ({ page }) => {
@@ -19,7 +19,7 @@ test('re-fits canvas on resize', async ({ page }) => {
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const c = document.querySelector('canvas')!;
+        const c = document.querySelector<HTMLCanvasElement>('#scene')!;
         return [c.clientWidth, c.width === Math.round(390 * Math.min(devicePixelRatio, 1.5))];
       }),
     )

@@ -10,3 +10,12 @@ export function filterSecondaryTracks(clip: AnimationClip): AnimationClip {
     clip.tracks.filter((t) => SECONDARY.test(t.name)),
   );
 }
+
+/** The rest of a clip: every track but hair, cloth and rope, so the idle sway can own those bones. */
+export function withoutSecondaryTracks(clip: AnimationClip): AnimationClip {
+  return new AnimationClip(
+    `${clip.name} (body)`,
+    clip.duration,
+    clip.tracks.filter((t) => !SECONDARY.test(t.name)),
+  );
+}

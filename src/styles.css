@@ -1,14 +1,29 @@
 /*
- * Ink on paper. Mincho for anything that names (the name, headings, the kanji on the bamboo tags and card
- * seals), Zen Kaku Gothic for reading. Red means the cut: the eyes, the slash, the seals, the focus ring.
+ * A moonlit grove. Mincho for anything that names (the name, headings, the kanji on the bamboo tags and card
+ * seals), Zen Kaku Gothic for reading. Red means the cut: the eye, the slash, the seals, the focus ring.
+ * (Token names are kept from the first, paper version: --paper is the page, --ink the text.)
  */
 :root {
-  --paper: #f4f1ea;
-  --washi: #fbf9f3;
-  --ink: #141414;
-  --sumi: #6b675f;
-  --red: #d7263d;
-  --rule: rgb(20 20 20 / 0.14);
+  --paper: #0b0714;
+  --washi: #1a0f2e;
+  --ink: #ede6d6;
+  --sumi: #b9a6d9;
+  --red: #e0344b;
+  --bronze: #c9a45c;
+  --rule: rgb(237 230 214 / 0.16);
+  /* Parchment: aged paper, sumi-brown ink (11.6:1 on the paper; faded ink 6.4:1), a deep vermilion seal, black
+     lacquer rods with bronze caps. */
+  --parch: #e6d5b0;
+  --parch-ink: #2a1a10;
+  --parch-faded: #5a4330;
+  --seal: #a82a2a;
+  --rod: #1c120d;
+  --cap: #b08a45;
+  --rod-h: 14px;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.37 0 0 0 0 0.24 0 0 0 0 0.12 0.7 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --deckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.12' numOctaves='2' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='1.6'/%3E%3C/filter%3E%3Crect x='1' y='0.6' width='98' height='98.8' fill='black' filter='url(%23d)'/%3E%3C/svg%3E");
+  /* The handscroll shows its long top and bottom edges: a finer, flatter deckle there. */
+  --deckle-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.3 0.08' numOctaves='2' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='0.7'/%3E%3C/filter%3E%3Crect x='1' y='0.6' width='98' height='98.8' fill='black' filter='url(%23d)'/%3E%3C/svg%3E");
   --display: 'Shippori Mincho B1', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
   --body: 'Zen Kaku Gothic New', system-ui, sans-serif;
   /* Perfect-fourth scale. */
@@ -17,6 +32,12 @@
   --step2: 1.777rem;
   --step3: 2.369rem;
   --step4: 3.157rem;
+}
+
+@property --v {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
 
 html,
@@ -63,7 +84,7 @@ a:hover {
 
 /* Scroll film: a tall track drives progress; panels float over the fixed canvas. */
 #track {
-  height: 900vh;
+  height: 1600vh;
 }
 
 #panels {
@@ -72,19 +93,69 @@ a:hover {
   pointer-events: none;
 }
 
+/*
+ * Parchment scrolls. Every panel and card is a scroll: lacquered rods with bronze caps, and between them aged
+ * paper (grain, tea stains, a darkened rim, a deckled edge). Side panels and cards hang: the top rod stays put
+ * and the bottom rod rides down the edge of the paper as it unrolls (--v, 0 → 1). The closing panel is a
+ * handscroll: its two rods stand left and right and part from the centre. All of it is static CSS; only --v moves.
+ */
 .panel {
   --v: 0;
   position: absolute;
   top: 50%;
-  max-width: min(27rem, 36vw);
+  width: min(24rem, 30vw);
   transform: translateY(-50%);
-  /* Directional wipe: revealed left to right as --v goes 0 → 1. */
-  clip-path: inset(0 calc((1 - var(--v)) * 100%) 0 0);
-  opacity: min(1, calc(var(--v) * 2));
+  opacity: min(1, calc(var(--v) * 4));
+  color: var(--parch-ink);
 }
 
 .panel[aria-hidden='false'] {
   pointer-events: auto;
+}
+
+.paper {
+  position: relative;
+  /* Tucked under the top rod, so the paper seems to come off it. */
+  margin-top: calc(var(--rod-h) / -2);
+  padding: 1.7rem 1.8rem 1.5rem;
+  background:
+    radial-gradient(ellipse 60% 40% at 16% 20%, rgb(150 104 52 / 0.16), transparent 70%),
+    radial-gradient(ellipse 50% 34% at 84% 78%, rgb(150 104 52 / 0.13), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgb(120 78 34 / 0.34) 100%),
+    var(--grain),
+    var(--parch);
+  mask: var(--deckle) 0 0 / 100% 100% no-repeat;
+  clip-path: inset(0 0 calc((1 - var(--v)) * 100%) 0);
+}
+
+.paper :focus-visible {
+  outline-color: var(--seal);
+}
+
+.paper a:hover {
+  text-decoration-color: var(--seal);
+}
+
+.rod {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: var(--rod-h);
+  margin: 0 -0.9rem;
+  border-radius: calc(var(--rod-h) / 2);
+  background:
+    linear-gradient(90deg, var(--cap) 0 0.75rem, transparent 0.75rem calc(100% - 0.75rem), var(--cap) calc(100% - 0.75rem)),
+    linear-gradient(#4a3020, var(--rod) 45%, #0b0705);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+}
+
+/* The bottom rod sits on the edge of the paper as it unrolls (the panel's height is the open scroll). */
+.rod.bottom {
+  position: absolute;
+  left: -0.9rem;
+  right: -0.9rem;
+  top: calc(var(--v) * (100% - var(--rod-h) / 2));
+  margin: 0;
 }
 
 .panel p {
@@ -95,7 +166,7 @@ a:hover {
   margin: 0 0 0.3em;
   font-family: var(--display);
   font-weight: 800;
-  font-size: clamp(var(--step4), 6.5vw, 6.5rem);
+  font-size: clamp(3rem, 5.2vw, 5.4rem);
   white-space: nowrap;
   line-height: 0.92;
   letter-spacing: -0.015em;
@@ -113,7 +184,7 @@ a:hover {
 .panel .lede {
   max-width: 24em;
   text-wrap: pretty;
-  color: var(--sumi);
+  color: var(--parch-faded);
 }
 
 .panel h2 {
@@ -125,7 +196,8 @@ a:hover {
 }
 
 [data-panel='about'] p:last-child {
-  color: var(--sumi);
+  margin-bottom: 0;
+  color: var(--parch-faded);
 }
 
 .panel dl {
@@ -155,24 +227,74 @@ a:hover {
 
 [data-panel='name'],
 [data-panel='skills'] {
-  left: 7vw;
+  left: 6vw;
 }
 
 [data-panel='name'] {
-  max-width: min(36rem, 44vw);
+  width: min(30rem, 36vw);
+}
+
+/*
+ * Side scrolls on tablets and short screens: a floor on their width keeps the text column readable, and a scroll
+ * taller than the screen scrolls inside its paper instead of running off the top and bottom. (Phones get bottom
+ * sheets below; 1280-wide screens and up are unchanged, as 30vw and 36vw are already above the floor there.)
+ */
+@media (min-width: 721px) {
+  [data-panel='about'],
+  [data-panel='skills'] {
+    width: clamp(18.5rem, 30vw, 24rem);
+  }
+
+  [data-panel='name'] {
+    width: clamp(18.5rem, 36vw, 30rem);
+  }
+
+  .panel:not([data-panel='outro']) .paper {
+    max-height: calc(100dvh - 2 * var(--rod-h) - 2.5rem);
+    overflow-y: auto;
+  }
 }
 
 [data-panel='about'] {
-  right: 7vw;
+  right: 6vw;
 }
 
+/* The closing handscroll: rods left and right, the paper parting from the centre. */
 [data-panel='outro'] {
   top: auto;
-  bottom: 5vh;
+  bottom: 4vh;
   left: 50%;
-  max-width: min(40rem, 88vw);
+  width: min(38rem, 86vw);
   transform: translateX(-50%);
   text-align: center;
+}
+
+[data-panel='outro'] .paper {
+  margin: 0;
+  padding: 1.3rem 2.4rem 1.1rem;
+  mask-image: var(--deckle-soft);
+  clip-path: inset(0 calc((1 - var(--v)) * 50%));
+}
+
+[data-panel='outro'] .rod {
+  position: absolute;
+  top: -0.9rem;
+  bottom: -0.9rem;
+  width: var(--rod-h);
+  height: auto;
+  margin: 0;
+  background:
+    linear-gradient(var(--cap) 0 0.75rem, transparent 0.75rem calc(100% - 0.75rem), var(--cap) calc(100% - 0.75rem)),
+    linear-gradient(90deg, #4a3020, var(--rod) 45%, #0b0705);
+}
+
+[data-panel='outro'] .rod.top {
+  left: calc((1 - var(--v)) * 50% - var(--rod-h) / 2);
+}
+
+[data-panel='outro'] .rod.bottom {
+  right: calc((1 - var(--v)) * 50% - var(--rod-h) / 2);
+  left: auto;
 }
 
 [data-panel='outro'] h2 {
@@ -184,18 +306,12 @@ a:hover {
   justify-content: center;
 }
 
-.panel .credit {
-  margin-top: 1.25rem;
-  color: var(--sumi);
-  font-size: var(--step-1);
-  line-height: 1.5;
-}
-
-/* Bamboo tags (tanzaku): a paper strip on a string, hung from the top of each stalk every frame. */
+/* Bamboo tags (tanzaku): a strip of the same paper on a string, hung from the top of each stalk every frame. */
 #bamboo-labels {
   position: fixed;
   inset: 0;
   pointer-events: none;
+  transition: opacity 120ms;
 }
 
 #bamboo-labels[hidden] {
@@ -213,7 +329,7 @@ a:hover {
   padding: 18px 0 0;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--parch-ink);
   font: inherit;
   cursor: pointer;
   pointer-events: auto;
@@ -235,9 +351,12 @@ a:hover {
   box-sizing: border-box;
   width: 46px;
   padding: 0.75rem 0 0.9rem;
-  border: 1px solid rgb(20 20 20 / 0.5);
-  background: var(--washi);
-  box-shadow: 0 6px 14px -8px rgb(20 20 20 / 0.35);
+  border: 1px solid rgb(94 61 30 / 0.55);
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgb(120 78 34 / 0.3) 100%),
+    var(--grain),
+    var(--parch);
+  box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.6);
   writing-mode: vertical-rl;
   font-family: var(--display);
   font-weight: 600;
@@ -257,26 +376,24 @@ a:hover {
 
 .bamboo-label .en {
   padding: 0.05rem 0.35rem;
-  background: rgb(244 241 234 / 0.85);
+  background: rgb(230 213 176 / 0.92);
+  color: var(--parch-ink);
   font-size: 0.8125rem;
   line-height: 1.3;
 }
 
 /* Once its stalk is cut, the tag carries the cut. */
 .bamboo-label[data-cut] .strip {
-  background-image: linear-gradient(
-    -62deg,
-    transparent calc(50% - 1px),
-    var(--red) calc(50% - 1px) calc(50% + 1px),
-    transparent calc(50% + 1px)
-  );
+  background-image:
+    linear-gradient(-62deg, transparent calc(50% - 1px), var(--seal) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    var(--grain);
 }
 
 .bamboo-label:hover .strip,
 .bamboo-label:focus-visible .strip {
-  border-color: var(--red);
-  background: var(--red);
-  color: var(--washi);
+  border-color: var(--seal);
+  background: var(--seal);
+  color: var(--parch);
 }
 
 .bamboo-label:focus-visible {
@@ -288,7 +405,7 @@ a:hover {
   outline-offset: 3px;
 }
 
-/* Cards: what a cut stalk reveals, unrolled like a hanging scroll. One at a time. */
+/* Cards: what a cut stalk reveals, a hanging scroll unrolled from its top rod. One at a time. */
 #cards {
   position: fixed;
   inset: 0;
@@ -296,31 +413,31 @@ a:hover {
 }
 
 .card {
+  --v: 0;
   position: absolute;
   top: 50%;
   left: clamp(1rem, 5vw, 4.5rem);
   width: min(28rem, 88vw);
-  max-height: 78vh;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 1.9rem 2rem 1.6rem;
-  border-top: 6px solid var(--ink);
-  border-bottom: 2px solid var(--ink);
-  background: var(--washi);
-  box-shadow: 0 22px 44px -24px rgb(20 20 20 / 0.5);
+  color: var(--parch-ink);
   transform: translateY(-50%);
-  clip-path: inset(0 0 100% 0);
   opacity: 0;
   visibility: hidden;
-  transition: clip-path 420ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 200ms, visibility 0s 420ms;
+  transition: --v 520ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 160ms, visibility 0s 520ms;
 }
 
 .card[aria-hidden='false'] {
-  clip-path: inset(0);
+  --v: 1;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: clip-path 420ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 200ms, visibility 0s;
+  transition: --v 520ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 160ms, visibility 0s;
+}
+
+.card .paper {
+  box-sizing: border-box;
+  max-height: calc(78vh - 2 * var(--rod-h));
+  overflow: auto;
+  padding: 1.9rem 2rem 1.6rem;
 }
 
 .card h2 {
@@ -343,8 +460,8 @@ a:hover {
   flex: none;
   padding: 0.35rem 0.1rem;
   border-radius: 2px;
-  background: var(--red);
-  color: var(--washi);
+  background: var(--seal);
+  color: var(--parch);
   writing-mode: vertical-rl;
   font-size: 0.95rem;
   line-height: 1.3rem;
@@ -357,7 +474,7 @@ a:hover {
 
 .card .sub {
   margin: 1.4rem 0 0.4rem;
-  color: var(--sumi);
+  color: var(--parch-faded);
   font-family: var(--display);
   font-weight: 600;
   font-size: 0.9375rem;
@@ -373,7 +490,7 @@ a:hover {
 }
 
 .card .meta {
-  color: var(--sumi);
+  color: var(--parch-faded);
   font-size: 0.9375rem;
 }
 
@@ -392,7 +509,7 @@ a:hover {
 }
 
 .entry + .entry {
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid rgb(42 26 16 / 0.18);
 }
 
 .entries.dated .entry {
@@ -402,7 +519,7 @@ a:hover {
 }
 
 .card .when {
-  color: var(--sumi);
+  color: var(--parch-faded);
   font-family: var(--display);
   font-variant-numeric: tabular-nums;
 }
@@ -418,39 +535,79 @@ a:hover {
 
 .card-close {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  z-index: 2;
+  top: calc(var(--rod-h) + 0.1rem);
+  right: 0.4rem;
   width: 44px;
   height: 44px;
   border: 0;
   background: none;
-  color: var(--sumi);
+  color: var(--parch-faded);
   font-size: 1.6rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .card-close:hover {
-  color: var(--ink);
+  color: var(--parch-ink);
 }
 
-/* Phones: panels and cards become bottom sheets; the picture is lifted above them (main.ts). */
+.card-close:focus-visible {
+  outline-color: var(--seal);
+}
+
+/* Phones: panels and cards become bottom sheets of parchment with a rod on top; the picture is lifted above them. */
 @media (max-width: 720px) {
   .panel,
-  .panel[data-panel] {
+  .panel[data-panel],
+  .card {
     top: auto;
     right: 0;
     bottom: 0;
     left: 0;
-    box-sizing: border-box;
-    max-width: none;
+    width: auto;
+    transform: none;
+    text-align: left;
+  }
+
+  .panel .paper,
+  .card .paper {
     max-height: 48vh;
     overflow: auto;
     padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--rule);
-    background: var(--washi);
-    transform: none;
-    text-align: left;
+    mask: none;
+  }
+
+  .card .paper {
+    max-height: 64vh;
+    padding-top: 1.5rem;
+  }
+
+  .rod {
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .rod.bottom {
+    display: none;
+  }
+
+  /* The closing scroll hangs like the others here: its first rod on top, unrolling downward. */
+  [data-panel='outro'] .rod.top {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    height: var(--rod-h);
+    background:
+      linear-gradient(90deg, var(--cap) 0 0.75rem, transparent 0.75rem calc(100% - 0.75rem), var(--cap) calc(100% - 0.75rem)),
+      linear-gradient(#4a3020, var(--rod) 45%, #0b0705);
+  }
+
+  [data-panel='outro'] .paper {
+    margin-top: calc(var(--rod-h) / -2);
+    clip-path: inset(0 0 calc((1 - var(--v)) * 100%) 0);
   }
 
   [data-panel='outro'] .links {
@@ -463,19 +620,6 @@ a:hover {
 
   .panel h2 {
     font-size: var(--step2);
-  }
-
-  .card {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: auto;
-    max-height: 64vh;
-    padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
-    border-bottom: 0;
-    box-shadow: 0 -16px 36px -22px rgb(20 20 20 / 0.5);
-    transform: none;
   }
 
   .card h2 {
@@ -494,7 +638,7 @@ a:hover {
   }
 }
 
-/* Without WebGL the page is a plain document. */
+/* Without WebGL the page is a plain document: the scrolls lie open, one after another. */
 .no-webgl #track {
   display: none;
 }
@@ -508,102 +652,156 @@ a:hover {
 .no-webgl .panel,
 .no-webgl .panel[data-panel],
 .no-webgl .card {
+  --v: 1;
   position: static;
   width: auto;
   max-width: 40rem;
-  max-height: none;
   margin: 4rem auto;
   padding: 0 1.5rem;
-  border: 0;
-  background: none;
-  box-shadow: none;
   transform: none;
-  clip-path: none;
   opacity: 1;
   visibility: visible;
   text-align: left;
 }
 
-/* Intro: ink-black halves split by a katana streak. */
+.no-webgl .paper,
+.no-webgl [data-panel='outro'] .paper {
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+}
+
+.no-webgl .rod {
+  display: none;
+}
+
+/* Intro: black, a thin loading line, then the slash (drawn on the canvas) splits the black apart. */
 #intro {
   position: fixed;
   inset: 0;
   z-index: 10;
+  background: #000;
 }
 
-.intro-half {
+#intro.playing {
+  background: transparent;
+}
+
+.intro-canvas {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 50%;
-  background: var(--ink);
-  transition: transform 600ms cubic-bezier(0.55, 0, 1, 0.45);
-}
-
-.intro-top {
-  top: 0;
-}
-
-.intro-bottom {
-  bottom: 0;
-}
-
-#intro.split .intro-top {
-  transform: translateY(-100%);
-}
-
-#intro.split .intro-bottom {
-  transform: translateY(100%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .intro-line {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(50% - 1px);
-  height: 2px;
-  background: rgb(244 241 234 / 0.1);
+  left: 50%;
+  top: calc(50% - 0.5px);
+  width: min(16rem, 44vw);
+  height: 1px;
+  translate: -50% 0;
+  background: rgb(185 166 217 / 0.16);
 }
 
 .intro-fill {
   height: 100%;
-  background: var(--red);
+  background: var(--sumi);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 200ms linear;
 }
 
-#intro.flash .intro-fill {
+/* The windup: the line flares white just before the blade comes through. */
+#intro.playing .intro-fill {
   background: #fff;
-  box-shadow: 0 0 14px 3px #fff;
+  box-shadow: 0 0 14px 3px rgb(200 170 255 / 0.85);
 }
 
-.intro-streak {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  top: calc(50% - 2px);
-  height: 4px;
-  background: linear-gradient(90deg, transparent, #fff 65%, #fff);
-  box-shadow: 0 0 24px 6px rgb(255 255 255 / 0.8), 0 0 70px 14px rgb(215 38 61 / 0.55);
+#intro.cutting .intro-line {
   opacity: 0;
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
-#intro.sweep .intro-streak {
-  opacity: 1;
-  transform: scaleX(1);
-  transition: transform 350ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-#intro.split .intro-line,
-#intro.split .intro-streak {
-  opacity: 0;
-  transition: opacity 200ms;
+  transition: opacity 120ms;
 }
 
 #intro.fade {
   opacity: 0;
   transition: opacity 300ms;
+}
+
+/* The slit: a crooked crack drawn on one canvas (src/ui/slit.ts, src/css/slit.css); --gap is its measured opening. */
+#slit {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  --gap: 0px;
+}
+
+#slit[data-open='true'] {
+  visibility: hidden;
+}
+
+.no-webgl #slit {
+  display: none;
+}
+
+/* Cues: a quiet line of text at the foot of the screen; the start cue has a bronze stroke drawing down. */
+#cues {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(1.6rem, env(safe-area-inset-bottom));
+  /* Above the slit's black (4), which would otherwise hide the start cue; below the intro (10). */
+  z-index: 5;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+}
+
+.cue {
+  grid-area: 1 / 1;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
+  color: rgb(237 230 214 / 0.86);
+  text-shadow: 0 1px 12px rgb(11 7 20 / 0.9);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 400ms ease, visibility 0s 400ms;
+}
+
+.cue[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 600ms ease 200ms, visibility 0s;
+}
+
+.cue-line {
+  width: 1px;
+  height: 2.6rem;
+  background: linear-gradient(var(--bronze), rgb(201 164 92 / 0));
+  transform-origin: top;
+  animation: cue-draw 2.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@keyframes cue-draw {
+  0% { transform: scaleY(0); opacity: 1; }
+  60% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cue-line {
+    animation: none;
+  }
+}
+
+.no-webgl #cues {
+  display: none;
 }

@@ -52,7 +52,3 @@ export const profile: Profile = {
     ],
   },
 };
-
-/** The model's required attribution, verbatim from its license.txt (CC-BY-NC-4.0). */
-export const MODEL_CREDIT =
-  'This work is based on "Samurai" (https://sketchfab.com/3d-models/samurai-abada939487c4912b790bd28a5248b6e) by Mikhail_Kozyrev (https://sketchfab.com/m_kozyrev) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)';

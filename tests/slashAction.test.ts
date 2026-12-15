@@ -11,7 +11,8 @@ test('a slash runs windup → impact → follow-through, cuts once, and ignores 
   expect(a.sample(10.2)).toMatchObject({ from: 'ready', to: 'slashWindup', weight: 1, yawDeg: 30 });
   expect(a.sample(10.28)).toMatchObject({ from: 'slashWindup', to: 'slashMid' });
   expect(a.sample(10.34)).toMatchObject({ from: 'slashMid', to: 'slashEnd' });
-  expect(a.sample(10.31)!.step).toBe(1); // he has lunged all the way in when the blade meets the stalk
+  expect(a.sample(10.31)!.step).toBe(1);
+  expect(a.sample(10.5)!.elapsed).toBeCloseTo(0.5, 9); // he has lunged all the way in when the blade meets the stalk
   for (let t = 10.3; t < 10.9; t += 0.01) a.sample(t);
   expect(cuts).toEqual([0]);
   expect(a.sample(10.82)!.weight).toBeLessThan(1);
